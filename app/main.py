@@ -6,9 +6,10 @@ from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 
-from . import db, ventas
+from . import db, espera, fiado, ventas
 from .conversiones import a_centavos, cantidad, pesos
-from .esquemas import AperturaCaja, PinEntrada, VentaNueva
+from .esquemas import (Abono, AperturaCaja, ClienteNuevo, PinEntrada, TicketEnEspera,
+                       VentaNueva)
 from .seguridad import Sesiones
 
 PANTALLAS = Path(__file__).resolve().parent / "static"
@@ -96,13 +97,7 @@ def crear_app(ruta_bd=db.RUTA_BD):
             buscado = sin_acentos(q)
             filas = [f for f in con.execute(base + " ORDER BY nombre")
                      if buscado in sin_acentos(f["nombre"])][:30]
-        return [{
-            "id": f["id"], "nombre": f["nombre"], "unidad": f["unidad"],
-            "codigo_barras": f["codigo_barras"], "codigo_corto": f["codigo_corto"],
-            "precio": pesos(f["precio"]), "existencia": cantidad(f["existencia"]),
-            "mayoreo": [{"desde": cantidad(n["desde"]), "precio": pesos(n["precio"])}
-                        for n in ventas.mayoreo(con, f["id"])],
-        } for f in filas]
+        return [ficha(con, f) for f in filas]
 
     @app.post("/api/ventas", status_code=201)
     def vender(datos: VentaNueva, usuario=Depends(usuario_opcional), con=Depends(conexion)):
@@ -112,9 +107,58 @@ def crear_app(ruta_bd=db.RUTA_BD):
     def ver_venta(venta_id: int, usuario=Depends(usuario_requerido), con=Depends(conexion)):
         return ventas.detalle(con, venta_id)
 
+    @app.get("/api/espera")
+    def en_espera(con=Depends(conexion)):
+        return espera.lista(con)
+
+    @app.post("/api/espera", status_code=201)
+    def poner_en_espera(datos: TicketEnEspera, usuario=Depends(usuario_opcional),
+                        con=Depends(conexion)):
+        return {"id": espera.guardar(con, datos, usuario)}
+
+    @app.post("/api/espera/{venta_id}/retomar")
+    def retomar(venta_id: int, usuario=Depends(usuario_opcional), con=Depends(conexion)):
+        return espera.sacar(con, venta_id)
+
+    @app.get("/api/clientes")
+    def clientes(usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return fiado.lista(con)
+
+    @app.post("/api/clientes", status_code=201)
+    def crear_cliente(datos: ClienteNuevo, usuario=Depends(usuario_requerido),
+                      con=Depends(conexion)):
+        return fiado.crear(con, datos)
+
+    @app.get("/api/clientes/{cliente_id}")
+    def ver_cliente(cliente_id: int, usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return fiado.cuenta(con, cliente_id)
+
+    @app.post("/api/clientes/{cliente_id}/abonos", status_code=201)
+    def abonar(cliente_id: int, datos: Abono, usuario=Depends(usuario_requerido),
+               con=Depends(conexion)):
+        return fiado.abonar(con, cliente_id, datos, usuario)
+
+    @app.get("/api/productos/{producto_id}")
+    def producto(producto_id: int, con=Depends(conexion)):
+        fila = con.execute("SELECT * FROM productos WHERE id = ? AND activo = 1",
+                           (producto_id,)).fetchone()
+        if fila is None:
+            raise HTTPException(404, "No existe ese producto")
+        return ficha(con, fila)
+
     # Las pantallas. Va al final para no tapar las rutas /api.
     app.mount("/", StaticFiles(directory=PANTALLAS, html=True), name="pantallas")
     return app
+
+
+def ficha(con, f):
+    return {
+        "id": f["id"], "nombre": f["nombre"], "unidad": f["unidad"],
+        "codigo_barras": f["codigo_barras"], "codigo_corto": f["codigo_corto"],
+        "precio": pesos(f["precio"]), "existencia": cantidad(f["existencia"]),
+        "mayoreo": [{"desde": cantidad(n["desde"]), "precio": pesos(n["precio"])}
+                    for n in ventas.mayoreo(con, f["id"])],
+    }
 
 
 def sin_acentos(texto):

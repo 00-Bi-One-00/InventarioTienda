@@ -31,13 +31,54 @@ def _registrar(con, venta, usuario):
     if turno is None:
         raise HTTPException(409, "Primero hay que abrir la caja")
 
+    filas = calcular(con, venta.lineas, usuario)
+    total = sum(fila[-1] for fila in filas)
+    recibido = cliente_id = None
+    if venta.metodo == "efectivo":
+        recibido = total if venta.recibido is None else a_centavos(venta.recibido)
+        if recibido < total:
+            raise HTTPException(422, f"Faltan ${pesos(total - recibido)}")
+    elif venta.metodo == "fiado":
+        cliente_id = _revisar_fiado(con, venta.cliente_id, total, usuario)
+    usuario_id = usuario["id"] if usuario else None
+
+    venta_id = con.execute(
+        """INSERT INTO ventas (estado, turno_id, usuario_id, metodo, cliente_id, total, recibido)
+           VALUES ('pagada', ?, ?, ?, ?, ?, ?)""",
+        (turno["id"], usuario_id, venta.metodo, cliente_id, total, recibido)).lastrowid
+    for producto_id, milesimas, precio, normal, tipo, subtotal in filas:
+        con.execute(
+            """INSERT INTO venta_lineas (venta_id, producto_id, cantidad, precio_unitario,
+                   precio_normal, tipo_precio, importe) VALUES (?,?,?,?,?,?,?)""",
+            (venta_id, producto_id, milesimas, precio, normal, tipo, subtotal))
+        con.execute(
+            """INSERT INTO movimientos_inventario (producto_id, tipo, cantidad, referencia, usuario_id)
+               VALUES (?, 'venta', ?, ?, ?)""", (producto_id, -milesimas, venta_id, usuario_id))
+    return venta_id
+
+
+def _revisar_fiado(con, cliente_id, total, usuario):
+    if usuario is None:
+        raise HTTPException(403, "Para fiar hay que entrar con PIN")
+    cliente = con.execute("""SELECT s.* FROM v_saldo_clientes s JOIN clientes c ON c.id = s.id
+                             WHERE s.id = ? AND c.activo = 1""", (cliente_id,)).fetchone()
+    if cliente is None:
+        raise HTTPException(422, "Elige a qué cliente se le fía")
+    if cliente["saldo"] + total > cliente["limite"] and usuario["rol"] != "dueno":
+        raise HTTPException(403, f"Pasa su límite de ${pesos(cliente['limite'])}. "
+                                 "Solo el dueño puede autorizarlo.")
+    return cliente_id
+
+
+def calcular(con, lineas, usuario):
+    """Precios de cada línea: (producto, cantidad, precio, normal, tipo, importe)."""
     # El mayoreo cuenta el total del producto, aunque venga en varias líneas.
     totales = {}
-    for linea in venta.lineas:
+    for linea in lineas:
         totales[linea.producto_id] = totales.get(linea.producto_id, 0) + a_milesimas(linea.cantidad)
 
     filas = []
-    for linea in venta.lineas:
+    for linea in lineas:
         producto = con.execute("SELECT * FROM productos WHERE id = ? AND activo = 1",
                                (linea.producto_id,)).fetchone()
         if producto is None:
@@ -56,28 +97,7 @@ def _registrar(con, venta, usuario):
                 raise HTTPException(403, "Para dar un precio especial hay que entrar con PIN")
             precio, tipo = a_centavos(linea.precio_especial), "especial"
         filas.append((producto["id"], milesimas, precio, normal, tipo, importe(precio, milesimas)))
-
-    total = sum(fila[-1] for fila in filas)
-    recibido = None
-    if venta.metodo == "efectivo":
-        recibido = total if venta.recibido is None else a_centavos(venta.recibido)
-        if recibido < total:
-            raise HTTPException(422, f"Faltan ${pesos(total - recibido)}")
-    usuario_id = usuario["id"] if usuario else None
-
-    venta_id = con.execute(
-        """INSERT INTO ventas (estado, turno_id, usuario_id, metodo, total, recibido)
-           VALUES ('pagada', ?, ?, ?, ?, ?)""",
-        (turno["id"], usuario_id, venta.metodo, total, recibido)).lastrowid
-    for producto_id, milesimas, precio, normal, tipo, subtotal in filas:
-        con.execute(
-            """INSERT INTO venta_lineas (venta_id, producto_id, cantidad, precio_unitario,
-                   precio_normal, tipo_precio, importe) VALUES (?,?,?,?,?,?,?)""",
-            (venta_id, producto_id, milesimas, precio, normal, tipo, subtotal))
-        con.execute(
-            """INSERT INTO movimientos_inventario (producto_id, tipo, cantidad, referencia, usuario_id)
-               VALUES (?, 'venta', ?, ?, ?)""", (producto_id, -milesimas, venta_id, usuario_id))
-    return venta_id
+    return filas
 
 
 def detalle(con, venta_id):
@@ -89,6 +109,8 @@ def detalle(con, venta_id):
     lineas = con.execute("""SELECT l.*, p.nombre FROM venta_lineas l
                             JOIN productos p ON p.id = l.producto_id
                             WHERE l.venta_id = ? ORDER BY l.id""", (venta_id,)).fetchall()
+    cliente = con.execute("SELECT nombre, saldo FROM v_saldo_clientes WHERE id = ?",
+                          (venta["cliente_id"],)).fetchone()
     cambio = None if venta["recibido"] is None else pesos(venta["recibido"] - venta["total"])
     return {
         "id": venta["id"],
@@ -98,6 +120,8 @@ def detalle(con, venta_id):
         "total": pesos(venta["total"]),
         "recibido": None if venta["recibido"] is None else pesos(venta["recibido"]),
         "cambio": cambio,
+        "cliente": cliente and cliente["nombre"],
+        "saldo_cliente": cliente and pesos(cliente["saldo"]),
         "lineas": [{
             "producto_id": linea["producto_id"],
             "nombre": linea["nombre"],

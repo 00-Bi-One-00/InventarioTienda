@@ -28,5 +28,20 @@ class LineaVenta(Entrada):
 
 class VentaNueva(Entrada):
     lineas: list[LineaVenta] = Field(min_length=1, max_length=200)
-    metodo: Literal["efectivo", "tarjeta"]
+    metodo: Literal["efectivo", "tarjeta", "fiado"]
+    cliente_id: int | None = None
     recibido: Decimal | None = Field(default=None, ge=0, le=1_000_000, decimal_places=2)
+
+
+class TicketEnEspera(Entrada):
+    lineas: list[LineaVenta] = Field(min_length=1, max_length=200)
+
+
+class ClienteNuevo(Entrada):
+    nombre: str = Field(min_length=1, max_length=60)
+    limite: Decimal = Field(ge=0, le=100_000, decimal_places=2)
+
+
+class Abono(Entrada):
+    monto: Decimal = Field(gt=0, le=1_000_000, decimal_places=2)
+    metodo: Literal["efectivo", "tarjeta"]

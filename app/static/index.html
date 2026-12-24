@@ -6,78 +6,178 @@
   <title>Control de la tienda</title>
   <link rel="stylesheet" href="estilos.css">
   <script src="app.js" defer></script>
+  <script src="fiado.js" defer></script>
 </head>
 <body>
   <p id="aviso" role="alert" hidden></p>
 
   <section id="vista-acceso" class="centrada" hidden>
-    <h1>Control de la tienda</h1>
-    <button type="button" id="venta-rapida" class="oscuro ancho">Venta rápida (sin PIN)</button>
-    <div class="tarjeta ancho">
-      <h2>¿Quién atiende?</h2>
-      <div id="usuarios" class="rejilla"></div>
-      <form id="form-pin">
-        <label for="pin">PIN de 4 dígitos</label>
-        <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
-        <button class="principal">Entrar</button>
+    <div class="encabezado">
+      <h1>Control de la tienda</h1>
+      <p>Elige tu nombre y escribe tu PIN de 4 dígitos</p>
+    </div>
+    <button type="button" id="venta-rapida">
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg>
+      <strong>Venta rápida</strong>
+      <span>Cobra sin PIN. Queda registrada como "Venta rápida" para que el dueño la revise.</span>
+    </button>
+    <div class="acceso">
+      <div class="tarjeta">
+        <h2>¿Quién atiende?</h2>
+        <div id="usuarios"></div>
+        <div class="permisos">
+          <strong>Permisos</strong>
+          <span>Vendedor: vender, fiar dentro del límite del cliente y registrar abonos.</span>
+          <span>Dueño: además autoriza fiado que pasa el límite.</span>
+          <span>Cada venta queda registrada con el nombre de quien la hizo.</span>
+        </div>
+      </div>
+      <form id="form-pin" class="tarjeta">
+        <h2 id="titulo-pin">PIN</h2>
+        <div id="puntos" role="status"><span></span><span></span><span></span><span></span></div>
+        <div id="teclado"></div>
+        <button class="principal grande">Entrar</button>
       </form>
     </div>
   </section>
 
   <section id="vista-caja" class="centrada" hidden>
-    <h1>Abrir caja</h1>
-    <form id="form-caja" class="tarjeta ancho">
+    <div class="encabezado">
+      <span id="caja-fecha" class="tenue"></span>
+      <h1>Abrir caja</h1>
+      <p>Antes de la primera venta, cuenta el efectivo con el que empieza la caja.</p>
+    </div>
+    <form id="form-caja" class="tarjeta">
       <label for="fondo">¿Con cuánto efectivo empieza la caja?</label>
-      <input id="fondo" class="grande" inputmode="decimal" autocomplete="off" placeholder="0.00">
-      <button class="principal">Abrir caja y empezar a vender</button>
+      <div class="dinero enorme"><span>$</span><input id="fondo" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+      <div class="conteo">
+        <div class="titulo"><h2>Ayuda para contar (opcional)</h2><span class="tenue">Escribe cuántos hay de cada uno y el total se llena solo</span></div>
+        <div id="denominaciones"></div>
+      </div>
+      <button id="abrir" class="principal grande">Abrir caja y empezar a vender</button>
+      <p class="tenue centro">Se pide al primer acceso del día. Este monto es el punto de partida del corte de caja.</p>
     </form>
   </section>
 
   <section id="vista-ventas" hidden>
     <header>
       <strong>Control de la tienda</strong>
-      <span id="atiende"></span>
-      <button type="button" id="salir">Cambiar usuario</button>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas" class="activo" aria-current="page">Ventas</button><button type="button" data-ir="fiado" class="">Fiado</button></nav>
+      <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
     </header>
     <main>
       <div class="columna">
         <form id="form-buscar" class="tarjeta">
-          <label for="buscar">Escanea el código de barras o escribe el nombre o código corto</label>
+          <label for="buscar">Escanea el código de barras o escribe nombre / código corto</label>
           <div class="fila">
-            <input id="buscar" autocomplete="off" placeholder="Ej. galletas o 101">
+            <div class="escaner">
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5v14M6 5v14M10 5v14M13 5v14M17 5v14M21 5v14"></path></svg>
+              <input id="buscar" autocomplete="off" placeholder="Ej. 7501055300075, galletas, 101">
+            </div>
             <button class="principal">Agregar</button>
           </div>
           <div id="resultados"></div>
+          <span class="tenue">Con la pistola lectora no hace falta tocar nada: el producto se agrega solo al ticket.</span>
         </form>
         <div class="tarjeta">
-          <h2>Botones rápidos</h2>
-          <div id="rapidos" class="rejilla"></div>
+          <div class="titulo"><h2>Botones rápidos: granel y productos sin código</h2><span class="tenue">Escribe el código verde en la barra de arriba o toca el botón</span></div>
+          <div id="rapidos"></div>
         </div>
+        <form id="bascula" class="tarjeta" hidden>
+          <div><span class="tenue">Pesando en báscula</span><strong id="peso-nombre"></strong></div>
+          <div><label for="peso" class="tenue">Peso (kg)</label><input id="peso" inputmode="decimal" autocomplete="off"></div>
+          <div><span class="tenue">Precio por kg</span><strong id="peso-precio"></strong></div>
+          <div><span class="tenue">Importe</span><strong id="peso-importe"></strong></div>
+          <div class="acciones"><button type="button" id="peso-cancelar">Cancelar</button><button class="principal">Agregar al ticket</button></div>
+        </form>
       </div>
       <aside class="tarjeta">
-        <h2>Ticket de venta</h2>
+        <div><span class="rotulo">Tickets abiertos</span><div id="abiertos"></div></div>
+        <div class="titulo-ticket"><h2>Ticket de venta</h2><span id="cuantos" class="tenue"></span><button type="button" id="poner-espera">Poner en espera</button></div>
         <div id="ticket"></div>
         <div class="total"><span>Total</span><strong id="total">$0.00</strong></div>
-        <div class="fila" role="group" aria-label="Forma de pago">
-          <button type="button" id="pago-efectivo">Efectivo</button>
-          <button type="button" id="pago-tarjeta">Tarjeta</button>
+        <div id="formas" role="group" aria-label="Forma de pago">
+          <button type="button" data-metodo="efectivo">Efectivo</button>
+          <button type="button" data-metodo="tarjeta">Tarjeta</button>
+          <button type="button" data-metodo="fiado">Fiado</button>
         </div>
-        <div id="zona-efectivo">
+        <div id="zona-efectivo" class="zona">
           <label for="recibido">El cliente paga con</label>
-          <input id="recibido" class="grande" inputmode="decimal" autocomplete="off" placeholder="Pago exacto">
+          <div class="dinero"><span>$</span><input id="recibido" inputmode="decimal" autocomplete="off" placeholder="Pago exacto"></div>
           <span class="tenue">O toca un billete:</span>
-          <div id="billetes" class="fila">
+          <div id="billetes">
             <button type="button" data-billete="100">$100</button>
             <button type="button" data-billete="200">$200</button>
             <button type="button" data-billete="500">$500</button>
             <button type="button">Exacto</button>
           </div>
-          <div class="total chico"><span id="cambio-etiqueta">Cambio</span><strong id="cambio">$0.00</strong></div>
+          <div class="par grande-par"><span id="cambio-etiqueta">Cambio</span><strong id="cambio">$0.00</strong></div>
         </div>
-        <button type="button" id="cobrar" class="principal grande">Cobrar</button>
-        <button type="button" id="cancelar">Vaciar ticket</button>
+        <div id="zona-tarjeta" class="zona">Cobra <strong id="total-tarjeta"></strong> en la terminal (Mercado Pago u otra). Cuando la terminal apruebe el pago, presiona Cobrar.</div>
+        <div id="zona-fiado" class="zona">
+          <label for="cliente">¿A la cuenta de quién?</label>
+          <select id="cliente"></select>
+          <div class="par"><span>Debe hoy</span><strong id="debe-hoy"></strong></div>
+          <div class="par"><span>Debe después de esta venta</span><strong id="debe-despues"></strong></div>
+          <span id="sobre-limite" class="negativo" hidden></span>
+          <button type="button" data-ir="fiado" class="enlace">Ver cuentas de fiado</button>
+        </div>
         <div id="resumen" role="status" hidden></div>
+        <button type="button" id="cobrar" class="principal grande">Cobrar</button>
+        <button type="button" id="cancelar">Cancelar venta</button>
       </aside>
+    </main>
+  </section>
+
+  <section id="vista-fiado" hidden>
+    <header>
+      <strong>Control de la tienda</strong>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas" class="">Ventas</button><button type="button" data-ir="fiado" class="activo" aria-current="page">Fiado</button></nav>
+      <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
+    </header>
+    <main class="vertical">
+      <div class="titulo">
+        <div><h1>Fiado: cuentas de clientes</h1><p class="tenue">Quién debe y cuánto. Las compras a cuenta se cargan desde Ventas con el botón Fiado.</p></div>
+        <button type="button" id="nuevo-cliente" class="principal">+ Nuevo cliente</button>
+      </div>
+      <form id="form-cliente" class="tarjeta" hidden>
+        <div class="fila">
+          <label>Nombre<input id="cliente-nombre" maxlength="60" autocomplete="off"></label>
+          <label>Límite de fiado ($)<input id="cliente-limite" inputmode="decimal" autocomplete="off"></label>
+          <button class="principal">Guardar cliente</button>
+        </div>
+      </form>
+      <div class="cuentas">
+        <div class="tarjeta">
+          <div class="titulo"><h2>Clientes con cuenta</h2><span class="tenue">Total por cobrar: <strong id="por-cobrar"></strong></span></div>
+          <div id="clientes"></div>
+        </div>
+        <div id="detalle" hidden>
+          <div class="tarjeta titulo">
+            <h2 id="sel-nombre"></h2>
+            <div class="deuda"><span class="tenue">Debe</span><strong id="sel-debe"></strong><span id="sel-limite" class="tenue"></span></div>
+          </div>
+          <form id="form-abono" class="tarjeta">
+            <div>
+              <label for="abono">Registrar abono</label>
+              <div class="dinero"><span>$</span><input id="abono" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+            </div>
+            <div id="formas-abono" role="group" aria-label="Forma del abono">
+              <button type="button" data-metodo="efectivo">Efectivo</button>
+              <button type="button" data-metodo="tarjeta">Tarjeta</button>
+            </div>
+            <button class="principal">Guardar abono</button>
+            <span class="tenue">Los abonos en efectivo se suman al corte de caja.</span>
+          </form>
+          <div class="tarjeta">
+            <h2>Movimientos</h2>
+            <table>
+              <thead><tr><th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col">Cargo / abono</th><th scope="col">Saldo</th></tr></thead>
+              <tbody id="movimientos"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </main>
   </section>
 </body>

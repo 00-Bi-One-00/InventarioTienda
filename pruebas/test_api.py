@@ -61,7 +61,8 @@ class ApiTest(unittest.TestCase):
         rapidos = self.api.get("/api/productos", params={"rapidos": True}).json()
         self.assertEqual(rapidos[0]["codigo_corto"], "101")
         self.assertTrue(all(p["codigo_corto"] for p in rapidos))
-        for ruta in ("/", "/app.js", "/estilos.css"):
+        for ruta in ("/", "/app.js", "/fiado.js", "/estilos.css",
+                     "/fuentes/inter-latin-400-normal.woff2"):
             self.assertEqual(self.api.get(ruta).status_code, 200, ruta)
 
     def test_no_se_vende_con_caja_cerrada(self):
@@ -114,6 +115,41 @@ class ApiTest(unittest.TestCase):
                                      recibido="10").status_code, 422)
         self.assertEqual(self.vender([{"producto_id": arroz, "cantidad": "1.5"}],
                                      sesion).status_code, 422)
+
+    def test_espera_no_mueve_inventario_y_se_retoma_una_vez(self):
+        sesion = self.abrir()
+        jitomate = self.producto("101")
+        linea = {"producto_id": jitomate["id"], "cantidad": "1.250", "precio_especial": "20"}
+        self.assertEqual(self.api.post("/api/espera", json={"lineas": [linea]}).status_code, 403)
+        r = self.api.post("/api/espera", json={"lineas": [linea]}, headers=sesion)
+        self.assertEqual(r.status_code, 201, r.text)
+        self.assertEqual(self.api.get("/api/espera").json()[0]["total"], "25.00")
+        self.assertEqual(self.producto("101")["existencia"], jitomate["existencia"])
+        ruta = f"/api/espera/{r.json()['id']}/retomar"
+        lineas = self.api.post(ruta, headers=sesion).json()
+        self.assertEqual(lineas[0]["precio_especial"], "20.00")
+        self.assertEqual(self.api.post(ruta, headers=sesion).status_code, 404)
+        self.assertEqual(self.api.get("/api/espera").json(), [])
+
+    def test_fiado_limite_y_abonos(self):
+        sesion = self.abrir()
+        r = self.api.post("/api/clientes", json={"nombre": "Lupe", "limite": "50"}, headers=sesion)
+        self.assertEqual(r.status_code, 201, r.text)
+        cliente = r.json()["id"]
+        lineas = [{"producto_id": self.producto("101")["id"], "cantidad": "1"}]
+        fiado = {"metodo": "fiado", "cliente_id": cliente}
+        self.assertEqual(self.vender(lineas, **fiado).status_code, 403)
+        self.assertEqual(self.vender(lineas, sesion, **fiado).json()["saldo_cliente"], "28.00")
+        self.assertEqual(self.vender(lineas, sesion, **fiado).status_code, 403)  # pasa el límite
+        dueno = self.entrar(1, "1111")
+        self.assertEqual(self.vender(lineas, dueno, **fiado).status_code, 201)
+
+        abonos = f"/api/clientes/{cliente}/abonos"
+        mucho = {"monto": "100", "metodo": "efectivo"}
+        self.assertEqual(self.api.post(abonos, json=mucho, headers=sesion).status_code, 422)
+        r = self.api.post(abonos, json={"monto": "40", "metodo": "efectivo"}, headers=sesion)
+        self.assertEqual(r.json()["saldo"], "16.00")
+        self.assertEqual(len(r.json()["movimientos"]), 3)
 
 
 if __name__ == "__main__":

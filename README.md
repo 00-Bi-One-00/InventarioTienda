@@ -1,7 +1,7 @@
 # Inventario y ventas para tienda de abarrotes
 
 Aplicación web local (FastAPI + SQLite). Ya tiene la base de datos, el catálogo de
-prueba, la API y la pantalla de acceso, apertura de caja y ventas (efectivo y tarjeta).
+prueba, la API y la pantalla de acceso, apertura de caja, ventas (efectivo, tarjeta y fiado), ventas en espera y cuentas de fiado.
 
 ## Preparar en Debian (Python 3.13)
 
@@ -37,7 +37,7 @@ Sin token, la venta queda como "Venta rápida" (no permite precio especial).
 - `app/schema.sql`: tablas y reglas.
 - `app/db.py`: conexión.
 - `app/main.py`: rutas de la API.
-- `app/static/`: pantallas (HTML, CSS y JavaScript).
+- `app/static/`: pantallas (HTML, CSS, JavaScript y la fuente Inter).
 - `app/ventas.py`: reglas de venta.
 - `app/seguridad.py`: PIN y sesiones.
 - `app/cargar_datos.py`: carga el catálogo y los usuarios de prueba.
