@@ -1,0 +1,113 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app import cargar_datos, db
+from app.main import crear_app
+
+
+class ApiTest(unittest.TestCase):
+    def setUp(self):
+        carpeta = tempfile.TemporaryDirectory()
+        self.addCleanup(carpeta.cleanup)
+        self.ruta = Path(carpeta.name) / "prueba.db"
+        con = db.conectar(self.ruta)
+        db.crear_esquema(con)
+        with con:
+            cargar_datos.cargar(con)
+        con.close()
+        self.api = TestClient(crear_app(self.ruta))
+        self.addCleanup(self.api.close)
+
+    def entrar(self, usuario=2, pin="2222"):
+        r = self.api.post("/api/sesion", json={"usuario_id": usuario, "pin": pin})
+        self.assertEqual(r.status_code, 200, r.text)
+        return {"Authorization": f"Bearer {r.json()['token']}"}
+
+    def abrir(self):
+        sesion = self.entrar()
+        r = self.api.post("/api/caja/abrir", json={"fondo_inicial": "500"}, headers=sesion)
+        self.assertEqual(r.status_code, 201, r.text)
+        return sesion
+
+    def producto(self, q):
+        return self.api.get("/api/productos", params={"q": q}).json()[0]
+
+    def vender(self, lineas, sesion=None, **extra):
+        datos = {"lineas": lineas, "metodo": "efectivo", **extra}
+        return self.api.post("/api/ventas", json=datos, headers=sesion or {})
+
+    def test_pin_incorrecto_y_bloqueo(self):
+        malo = {"usuario_id": 2, "pin": "0000"}
+        for _ in range(5):
+            self.assertEqual(self.api.post("/api/sesion", json=malo).status_code, 401)
+        bueno = {"usuario_id": 2, "pin": "2222"}
+        self.assertEqual(self.api.post("/api/sesion", json=bueno).status_code, 429)
+
+    def test_caja_solo_se_abre_una_vez(self):
+        self.assertEqual(self.api.get("/api/caja").json(), {"abierta": False})
+        sesion = self.abrir()
+        self.assertEqual(self.api.get("/api/caja").json()["fondo_inicial"], "500.00")
+        r = self.api.post("/api/caja/abrir", json={"fondo_inicial": "1"}, headers=sesion)
+        self.assertEqual(r.status_code, 409)
+
+    def test_busqueda(self):
+        self.assertEqual(self.producto("101")["nombre"], "Jitomate")
+        self.assertEqual(self.producto("maiz de la")["nombre"], "Maíz de la casa")
+
+    def test_no_se_vende_con_caja_cerrada(self):
+        r = self.vender([{"producto_id": 1, "cantidad": "1"}])
+        self.assertEqual(r.status_code, 409)
+
+    def test_venta_con_kilos_cambio_e_inventario(self):
+        sesion = self.abrir()
+        jitomate = self.producto("101")
+        r = self.vender([{"producto_id": jitomate["id"], "cantidad": "1.250"}], sesion,
+                        recibido="50")
+        self.assertEqual(r.status_code, 201, r.text)
+        self.assertEqual((r.json()["total"], r.json()["cambio"]), ("35.00", "15.00"))
+        self.assertEqual(r.json()["cajero"], "Rosa")
+        self.assertEqual(self.producto("101")["existencia"], "1.750")
+
+    def test_mayoreo_suma_las_lineas(self):
+        sesion = self.abrir()
+        coca = self.producto("Coca-Cola 600")["id"]
+        r = self.vender([{"producto_id": coca, "cantidad": "6"},
+                         {"producto_id": coca, "cantidad": "6"}], sesion)
+        self.assertEqual(r.json()["total"], "216.00")
+        self.assertEqual(r.json()["lineas"][0]["tipo_precio"], "mayoreo")
+
+    def test_precio_especial_pide_pin(self):
+        sesion = self.abrir()
+        linea = [{"producto_id": self.producto("101")["id"], "cantidad": "1",
+                  "precio_especial": "20"}]
+        self.assertEqual(self.vender(linea).status_code, 403)
+        self.assertEqual(self.vender(linea, sesion).json()["total"], "20.00")
+        self.assertEqual(self.producto("101")["precio"], "28.00")
+
+    def test_venta_rapida(self):
+        self.abrir()
+        r = self.vender([{"producto_id": self.producto("101")["id"], "cantidad": "1"}])
+        self.assertEqual(r.json()["cajero"], "Venta rápida")
+
+    def test_una_venta_con_error_no_guarda_nada(self):
+        sesion = self.abrir()
+        antes = self.producto("101")["existencia"]
+        r = self.vender([{"producto_id": self.producto("101")["id"], "cantidad": "1"},
+                         {"producto_id": 99999, "cantidad": "1"}], sesion)
+        self.assertEqual(r.status_code, 404)
+        self.assertEqual(self.producto("101")["existencia"], antes)
+
+    def test_dinero_insuficiente_y_piezas_partidas(self):
+        sesion = self.abrir()
+        arroz = self.producto("Arroz")["id"]
+        self.assertEqual(self.vender([{"producto_id": arroz, "cantidad": "1"}], sesion,
+                                     recibido="10").status_code, 422)
+        self.assertEqual(self.vender([{"producto_id": arroz, "cantidad": "1.5"}],
+                                     sesion).status_code, 422)
+
+
+if __name__ == "__main__":
+    unittest.main()

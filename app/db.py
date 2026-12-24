@@ -10,7 +10,8 @@ RUTA_ESQUEMA = Path(__file__).resolve().parent / "schema.sql"
 
 
 def conectar(ruta=RUTA_BD):
-    con = sqlite3.connect(ruta, timeout=10)
+    # FastAPI puede abrir y usar la conexión en hilos distintos de la misma petición.
+    con = sqlite3.connect(ruta, timeout=10, check_same_thread=False)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
     # WAL permite que la PC y el All-in-One lean mientras otro escribe.

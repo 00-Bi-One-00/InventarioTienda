@@ -5,9 +5,10 @@ vacíos: se registran escaneando el producto real con la pistola.
 """
 import csv
 import sys
-from decimal import Decimal
 
 from . import db
+from .conversiones import a_centavos as centavos
+from .conversiones import a_milesimas as milesimas
 
 CATALOGO = db.RAIZ / "datos" / "catalogo_prueba.csv"
 
@@ -19,14 +20,6 @@ USUARIOS = [
     ("Carmen", "vendedor", "4444"),
     ("Ana", "vendedor", "5555"),
 ]
-
-
-def centavos(texto):
-    return int(Decimal(str(texto)) * 100)
-
-
-def milesimas(texto):
-    return int(Decimal(str(texto)) * 1000)
 
 
 def cargar(con):

@@ -1,0 +1,113 @@
+"""API del sistema.  Arrancar con:  uvicorn app.main:app --reload"""
+import sqlite3
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, HTTPException, Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from . import db, ventas
+from .conversiones import a_centavos, cantidad, pesos
+from .esquemas import AperturaCaja, PinEntrada, VentaNueva
+from .seguridad import Sesiones
+
+bearer = HTTPBearer(auto_error=False, description="Token que entrega POST /api/sesion")
+
+
+def crear_app(ruta_bd=db.RUTA_BD):
+    app = FastAPI(title="Inventario y ventas")
+    sesiones = Sesiones()
+
+    def conexion():
+        if not Path(ruta_bd).exists():
+            raise HTTPException(503, "No existe la base de datos. Ejecuta: python3 -m app.cargar_datos")
+        con = db.conectar(ruta_bd)
+        try:
+            yield con
+        finally:
+            con.close()
+
+    def token_opcional(credencial: HTTPAuthorizationCredentials | None = Depends(bearer)):
+        return credencial.credentials if credencial else None
+
+    def usuario_opcional(token=Depends(token_opcional), con=Depends(conexion)):
+        # Sin token es venta rápida; un token vencido sí es un error.
+        return None if token is None else sesiones.usuario(con, token)
+
+    def usuario_requerido(usuario=Depends(usuario_opcional)):
+        if usuario is None:
+            raise HTTPException(401, "Hay que entrar con PIN")
+        return usuario
+
+    def datos_caja(con):
+        turno = ventas.caja_abierta(con)
+        if turno is None:
+            return {"abierta": False}
+        abrio = con.execute("SELECT nombre FROM usuarios WHERE id = ?",
+                            (turno["usuario_id"],)).fetchone()[0]
+        return {"abierta": True, "turno_id": turno["id"], "abrio": abrio,
+                "abierto_en": turno["abierto_en"], "fondo_inicial": pesos(turno["fondo_inicial"])}
+
+    @app.get("/api/usuarios")
+    def usuarios(con=Depends(conexion)):
+        filas = con.execute("SELECT id, nombre, rol FROM usuarios WHERE activo = 1 ORDER BY id")
+        return [dict(fila) for fila in filas]
+
+    @app.post("/api/sesion")
+    def entrar(datos: PinEntrada, con=Depends(conexion)):
+        token, usuario = sesiones.entrar(con, datos.usuario_id, datos.pin)
+        return {"token": token, "nombre": usuario["nombre"], "rol": usuario["rol"]}
+
+    @app.delete("/api/sesion", status_code=204)
+    def salir(token=Depends(token_opcional)):
+        sesiones.salir(token)
+        return Response(status_code=204)
+
+    @app.get("/api/caja")
+    def caja(con=Depends(conexion)):
+        return datos_caja(con)
+
+    @app.post("/api/caja/abrir", status_code=201)
+    def abrir_caja(datos: AperturaCaja, usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        try:
+            with con:
+                con.execute("INSERT INTO turnos (usuario_id, fondo_inicial) VALUES (?, ?)",
+                            (usuario["id"], a_centavos(datos.fondo_inicial)))
+        except sqlite3.IntegrityError:
+            raise HTTPException(409, "La caja ya está abierta")
+        return datos_caja(con)
+
+    @app.get("/api/productos")
+    def productos(q: str = "", con=Depends(conexion)):
+        """Busca por código de barras, código corto o parte del nombre."""
+        q = q.strip()
+        base = "SELECT * FROM productos WHERE activo = 1"
+        filas = con.execute(base + " AND (codigo_barras = ? OR codigo_corto = ?)", (q, q)).fetchall()
+        if not filas:
+            # Se compara en Python para que 'maiz' encuentre 'Maíz'.
+            buscado = sin_acentos(q)
+            filas = [f for f in con.execute(base + " ORDER BY nombre")
+                     if buscado in sin_acentos(f["nombre"])][:30]
+        return [{
+            "id": f["id"], "nombre": f["nombre"], "unidad": f["unidad"],
+            "codigo_barras": f["codigo_barras"], "codigo_corto": f["codigo_corto"],
+            "precio": pesos(f["precio"]), "existencia": cantidad(f["existencia"]),
+            "mayoreo": [{"desde": cantidad(n["desde"]), "precio": pesos(n["precio"])}
+                        for n in ventas.mayoreo(con, f["id"])],
+        } for f in filas]
+
+    @app.post("/api/ventas", status_code=201)
+    def vender(datos: VentaNueva, usuario=Depends(usuario_opcional), con=Depends(conexion)):
+        return ventas.detalle(con, ventas.registrar(con, datos, usuario))
+
+    @app.get("/api/ventas/{venta_id}")
+    def ver_venta(venta_id: int, usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return ventas.detalle(con, venta_id)
+
+    return app
+
+
+def sin_acentos(texto):
+    return texto.casefold().translate(str.maketrans("áéíóúüñ", "aeiouun"))
+
+
+app = crear_app()
