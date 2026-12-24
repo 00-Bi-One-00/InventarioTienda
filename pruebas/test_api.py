@@ -61,7 +61,8 @@ class ApiTest(unittest.TestCase):
         rapidos = self.api.get("/api/productos", params={"rapidos": True}).json()
         self.assertEqual(rapidos[0]["codigo_corto"], "101")
         self.assertTrue(all(p["codigo_corto"] for p in rapidos))
-        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/estilos.css",
+        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js",
+                     "/estilos.css",
                      "/fuentes/inter-latin-400-normal.woff2"):
             self.assertEqual(self.api.get(ruta).status_code, 200, ruta)
 
@@ -194,6 +195,46 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.api.post("/api/caja/cerrar", json=cierre,
                                        headers=sesion).status_code, 409)
         self.assertEqual(len(self.api.get("/api/cortes", headers=sesion).json()), 1)
+
+    def test_producto_nuevo_entrada_y_permisos(self):
+        rosa, dueno = self.entrar(), self.entrar(1, "1111")
+        datos = {"nombre": "Galleta de prueba", "categoria": "Galletas", "unidad": "pieza",
+                 "codigo_barras": "750000000001", "precio": "10", "costo": "7", "minimo": "5",
+                 "presentaciones": [{"nombre": "Caja", "cantidad": "24", "costo": "150"}],
+                 "mayoreo": [{"desde": "12", "precio": "9"}]}
+        r = self.api.post("/api/productos", json=datos, headers=rosa)
+        self.assertEqual(r.status_code, 201, r.text)
+        producto = r.json()["id"]
+        repetido = {**datos, "nombre": "Otra"}
+        self.assertEqual(self.api.post("/api/productos", json=repetido, headers=rosa).status_code, 409)
+        self.assertEqual(self.producto("750000000001")["mayoreo"][0]["precio"], "9.00")
+
+        linea = {"producto_id": producto, "cantidad": "29", "costo": "6.25"}
+        r = self.api.post("/api/entradas", json={"lineas": [linea]}, headers=rosa)
+        self.assertEqual(r.json()["costo_total"], "181.25")
+        con_precio = {"lineas": [{**linea, "precio": "11"}]}
+        self.assertEqual(self.api.post("/api/entradas", json=con_precio, headers=rosa).status_code, 403)
+        ficha = f"/api/productos/{producto}/ficha"
+        self.assertEqual(self.api.get(ficha, headers=rosa).json()["existencia"], "29")
+
+        ruta = f"/api/productos/{producto}"
+        self.assertEqual(self.api.put(ruta, json=datos, headers=rosa).status_code, 403)
+        cambio = {"cambios": [{"producto_id": producto, "precio": "12"}]}
+        self.assertEqual(self.api.post("/api/precios", json=cambio, headers=rosa).status_code, 403)
+        self.assertEqual(self.api.post("/api/precios", json=cambio, headers=dueno).status_code, 200)
+        historial = self.api.get(ruta + "/precios", headers=rosa).json()
+        self.assertEqual((historial[0]["anterior"], historial[0]["precio"]), ("10.00", "12.00"))
+
+        ajuste = {"producto_id": producto, "tipo": "merma", "cantidad": "4"}
+        r = self.api.post("/api/inventario/ajuste", json=ajuste, headers=rosa)
+        self.assertEqual(r.json()["existencia"], "25")
+        conteo = {**ajuste, "tipo": "ajuste", "cantidad": "2"}
+        self.api.post("/api/inventario/ajuste", json=conteo, headers=rosa)
+        lista = self.api.get("/api/inventario", headers=rosa).json()
+        self.assertEqual(next(p for p in lista if p["id"] == producto)["estado"], "Crítico")
+
+        self.assertEqual(self.api.delete(ruta, headers=dueno).status_code, 204)
+        self.assertEqual(self.api.get(ficha, headers=rosa).status_code, 404)
 
 
 if __name__ == "__main__":

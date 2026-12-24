@@ -67,7 +67,8 @@ const seguro = (accion) => async (evento) => {
 
 function mostrar(vista) {
   $("aviso").hidden = true;
-  for (const id of ["vista-acceso", "vista-caja", "vista-ventas", "vista-fiado", "vista-corte", "vista-efectivo"]) $(id).hidden = id !== vista;
+  for (const id of ["vista-acceso", "vista-caja", "vista-ventas", "vista-fiado", "vista-corte", "vista-efectivo",
+    "vista-entradas", "vista-inventario", "vista-precios", "vista-producto"]) $(id).hidden = id !== vista;
 }
 
 // --- Acceso y caja ---
@@ -546,11 +547,12 @@ async function retomar(id) {
     }
     try {
       const lineas = await api(`/api/espera/${id}/retomar`, { metodo: "POST" });
-      const productos = await Promise.all(lineas.map((l) => api("/api/productos/" + l.producto_id)));
-      estado.ticket = lineas.map((l, i) => ({
-        producto: productos[i], cantidad: l.cantidad,
+      const productos = await Promise.allSettled(lineas.map((l) => api("/api/productos/" + l.producto_id)));
+      estado.ticket = lineas.flatMap((l, i) => productos[i].status !== "fulfilled" ? [] : [{
+        producto: productos[i].value, cantidad: l.cantidad,
         precio: estado.usuario ? l.precio_especial : null,
-      }));
+      }]);
+      if (estado.ticket.length < lineas.length) avisar("Algún producto del ticket ya no existe y se quitó.");
       $("resumen").hidden = true;
       dibujarTicket();
     } finally {

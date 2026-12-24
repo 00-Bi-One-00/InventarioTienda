@@ -203,3 +203,78 @@ tfoot th, tfoot td { border-top: 2px solid #1d1c1a; border-bottom: 0; font-weigh
 #registrar { border: 0; color: #fff; background: #b42318; font-size: 17px; }
 #registrar.entrada { background: #17663f; }
 #corte-actual > .tarjeta { flex-basis: 400px; }
+
+/* Entradas, inventario, precios y productos */
+nav { flex-wrap: wrap; }
+.lateral { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.columnita { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 400; color: #5f5b53; flex: 1 1 200px; }
+.columnita input, .columnita select { color: #1d1c1a; font-size: 15px; }
+.fila > .escaner { flex: 1 1 280px; }
+.opciones { display: flex; flex-direction: column; gap: 4px; }
+.opciones button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; }
+.desliza { overflow-x: auto; }
+.captura { min-width: 760px; }
+.captura input, .captura select { height: 38px; border-radius: 8px; padding: 0 8px; }
+.captura input { width: 80px; text-align: right; }
+.llego { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.llego select { width: 130px; }
+.llego input { width: 60px; }
+.exito { background: #e4f1e8; color: #0f4a2d; border-radius: 10px; padding: 12px; font-size: 14px; }
+div.derecha { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+ol { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6; color: #3f3c36; }
+#por-surtir { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+#por-surtir li { display: flex; justify-content: space-between; gap: 8px; }
+#cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+#cifras .tarjeta { gap: 4px; }
+#cifras span { font-size: 14px; color: #5f5b53; }
+#cifras strong { font-size: 30px; }
+.pastillas { display: flex; flex-wrap: wrap; gap: 6px; }
+.pastillas button { min-height: 40px; padding: 0 14px; border-radius: 999px; font-size: 14px; }
+.inventario { min-width: 860px; }
+.inventario th:nth-child(3), .inventario td:nth-child(3), .inventario th:nth-child(4), .inventario td:nth-child(4),
+.inventario th:nth-child(6), .inventario td:nth-child(6), .inventario th:nth-child(7), .inventario td:nth-child(7) { text-align: right; }
+.inventario td button { min-height: 36px; padding: 0 10px; border-radius: 8px; font-size: 13px; margin-left: 4px; }
+.inventario td:last-child { white-space: nowrap; text-align: right; }
+.estado { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #e4f1e8; color: #17663f; }
+.estado.Agotado { background: #fdecea; color: #b42318; }
+.estado.Crítico { background: #fef3c7; color: #92400e; }
+.estado.Bajo { background: #e8f0fb; color: #1e4e8c; }
+#sin-guardar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: #fef3c7; border: 2px solid #b45309; border-radius: 12px; padding: 12px 16px; color: #92400e; }
+#sin-guardar strong { flex: 1; min-width: 220px; font-size: 16px; }
+button.guardar-precios { border: 0; background: #b45309; color: #fff; font-weight: 700; }
+button.guardar-precios:disabled { opacity: 1; background: #f7f6f2; border: 1px solid #c9c5bb; color: #5f5b53; }
+#guardar-precios.grande { font-size: 16px; min-height: 52px; }
+#precios-resultados { display: flex; flex-direction: column; gap: 8px; }
+.renglon { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e3e0d8; border-radius: 10px; }
+.renglon > div:first-child { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; }
+.renglon .dinero { width: 130px; height: 44px; border-width: 1px; border-color: #c9c5bb; }
+.renglon .dinero input { text-align: right; font-size: 18px; }
+.cambiado { border: 2px solid #b45309 !important; }
+.antes { font-size: 12px; font-weight: 600; color: #92400e; }
+#cambiantes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+#cambiantes .tarjeta { border-width: 2px; gap: 8px; }
+.mas-menos { display: flex; align-items: center; gap: 8px; }
+.mas-menos button { flex: none; width: 48px; height: 48px; padding: 0; font-size: 20px; }
+.mas-menos .dinero { flex: 1; height: 48px; border-width: 1px; border-color: #c9c5bb; }
+.mas-menos .dinero input { text-align: center; font-size: 24px; }
+#form-producto { gap: 16px; padding: 20px; }
+.campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.campos label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.campos .entero { grid-column: 1 / -1; }
+.campos input, .campos select { font-size: 15px; font-weight: 400; }
+.campos .casilla { flex-direction: row; align-items: center; gap: 8px; }
+.campos .casilla input { width: 20px; height: 20px; }
+.bloque { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #eeebe4; padding-top: 16px; }
+.nivel { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid #e3e0d8; border-radius: 10px; }
+.nivel input { width: 100px; height: 40px; }
+.nivel input.ancho-nombre { width: 180px; }
+button.punteado { align-self: flex-start; border: 1px dashed #17663f; color: #17663f; font-weight: 600; }
+button.peligro { border-color: #f3c5c0; color: #b42318; margin-right: auto; }
+main.vertical { flex-wrap: nowrap; }
+.cuentas > .resto { min-width: 0; max-width: 100%; }
+.tarjeta > .escaner { flex: none; }
+.titulo > .columnita { flex: 0 1 280px; }
+.llego { flex-wrap: nowrap; }
+.llego select { width: 150px; }
+.captura .llego input { width: 54px; }
+.captura th, .captura td { padding: 10px 6px; }

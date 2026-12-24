@@ -7,10 +7,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 
 from . import caja as cortes
-from . import db, espera, fiado, ventas
+from . import db, espera, fiado, inventario, ventas
 from .conversiones import a_centavos, cantidad, pesos
-from .esquemas import (Abono, AperturaCaja, CierreCaja, ClienteNuevo, MovimientoEfectivo,
-                       PinEntrada, TicketEnEspera, VentaNueva)
+from .esquemas import (Abono, Ajuste, AperturaCaja, CambiosPrecio, CierreCaja, ClienteNuevo,
+                       EntradaMercancia, MovimientoEfectivo, PinEntrada, ProductoDatos,
+                       TicketEnEspera, VentaNueva)
 from .seguridad import Sesiones
 
 PANTALLAS = Path(__file__).resolve().parent / "static"
@@ -57,6 +58,11 @@ def crear_app(ruta_bd=db.RUTA_BD):
                             (turno["usuario_id"],)).fetchone()[0]
         return {"abierta": True, "turno_id": turno["id"], "abrio": abrio,
                 "abierto_en": turno["abierto_en"], "fondo_inicial": pesos(turno["fondo_inicial"])}
+
+    def dueno_requerido(usuario=Depends(usuario_requerido)):
+        if usuario["rol"] != "dueno":
+            raise HTTPException(403, "Solo el dueño puede hacer este cambio")
+        return usuario
 
     @app.get("/api/usuarios")
     def usuarios(con=Depends(conexion)):
@@ -192,6 +198,52 @@ def crear_app(ruta_bd=db.RUTA_BD):
             return
         # 403 y no 401: quien está atendiendo sigue con su sesión.
         raise HTTPException(403, "El PIN del dueño no es correcto")
+
+    @app.get("/api/categorias")
+    def categorias(usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return inventario.categorias(con)
+
+    @app.get("/api/inventario")
+    def ver_inventario(usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return inventario.lista(con)
+
+    @app.get("/api/productos/{producto_id}/ficha")
+    def ver_ficha(producto_id: int, usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return inventario.ficha(con, producto_id)
+
+    @app.get("/api/productos/{producto_id}/precios")
+    def ver_historial(producto_id: int, usuario=Depends(usuario_requerido),
+                      con=Depends(conexion)):
+        return inventario.historial(con, producto_id)
+
+    # Cualquiera puede dar de alta lo que llega; cambiar lo que ya existe es del dueño.
+    @app.post("/api/productos", status_code=201)
+    def crear_producto(datos: ProductoDatos, usuario=Depends(usuario_requerido),
+                       con=Depends(conexion)):
+        return inventario.guardar_producto(con, datos, usuario)
+
+    @app.put("/api/productos/{producto_id}")
+    def editar_producto(producto_id: int, datos: ProductoDatos, usuario=Depends(dueno_requerido),
+                        con=Depends(conexion)):
+        return inventario.guardar_producto(con, datos, usuario, producto_id)
+
+    @app.delete("/api/productos/{producto_id}", status_code=204)
+    def baja_producto(producto_id: int, usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        inventario.dar_de_baja(con, producto_id)
+        return Response(status_code=204)
+
+    @app.post("/api/entradas", status_code=201)
+    def entrada(datos: EntradaMercancia, usuario=Depends(usuario_requerido),
+                con=Depends(conexion)):
+        return inventario.registrar_entrada(con, datos, usuario)
+
+    @app.post("/api/inventario/ajuste", status_code=201)
+    def ajuste(datos: Ajuste, usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return inventario.ajustar(con, datos, usuario)
+
+    @app.post("/api/precios")
+    def precios(datos: CambiosPrecio, usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        return inventario.cambiar_precios(con, datos, usuario)
 
     # Las pantallas. Va al final para no tapar las rutas /api.
     app.mount("/", StaticFiles(directory=PANTALLAS, html=True), name="pantallas")

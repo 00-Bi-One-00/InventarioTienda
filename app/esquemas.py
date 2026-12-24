@@ -60,3 +60,56 @@ class CierreCaja(Entrada):
     turno_id: int
     contado: Decimal = Field(ge=0, le=10_000_000, decimal_places=2)
     nota: str = Field(default="", max_length=200)
+
+
+class Presentacion(Entrada):
+    nombre: str = Field(min_length=1, max_length=40)
+    cantidad: Decimal = Field(gt=0, le=10_000, decimal_places=3)
+    costo: Decimal = Field(ge=0, le=1_000_000, decimal_places=2)
+
+
+class NivelMayoreo(Entrada):
+    desde: Decimal = Field(gt=0, le=10_000, decimal_places=3)
+    precio: Decimal = Field(ge=0, le=100_000, decimal_places=2)
+
+
+class ProductoDatos(Entrada):
+    nombre: str = Field(min_length=1, max_length=80)
+    categoria: str = Field(min_length=1, max_length=40)
+    unidad: Literal["pieza", "kg"]
+    codigo_barras: str = Field(default="", max_length=32)
+    codigo_corto: str = Field(default="", pattern=r"^\s*\d{0,4}\s*$")
+    precio: Decimal = Field(ge=0, le=100_000, decimal_places=2)
+    costo: Decimal = Field(default=Decimal(0), ge=0, le=100_000, decimal_places=2)
+    minimo: Decimal = Field(default=Decimal(0), ge=0, le=10_000, decimal_places=3)
+    precio_cambiante: bool = False
+    presentaciones: list[Presentacion] = Field(default=[], max_length=10)
+    mayoreo: list[NivelMayoreo] = Field(default=[], max_length=5)
+
+
+class LineaEntrada(Entrada):
+    producto_id: int
+    cantidad: Decimal = Field(gt=0, le=100_000, decimal_places=3)
+    costo: Decimal = Field(ge=0, le=100_000, decimal_places=2)
+    # Precio de venta nuevo, si cambió.
+    precio: Decimal | None = Field(default=None, ge=0, le=100_000, decimal_places=2)
+
+
+class EntradaMercancia(Entrada):
+    proveedor: str = Field(default="", max_length=80)
+    lineas: list[LineaEntrada] = Field(min_length=1, max_length=300)
+
+
+class Ajuste(Entrada):
+    producto_id: int
+    tipo: Literal["merma", "ajuste"]
+    cantidad: Decimal = Field(ge=0, le=100_000, decimal_places=3)
+
+
+class CambioPrecio(Entrada):
+    producto_id: int
+    precio: Decimal = Field(ge=0, le=100_000, decimal_places=2)
+
+
+class CambiosPrecio(Entrada):
+    cambios: list[CambioPrecio] = Field(min_length=1, max_length=300)
