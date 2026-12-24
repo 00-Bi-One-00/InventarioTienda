@@ -8,7 +8,14 @@ datos y el catálogo de prueba; todavía no tiene pantallas ni API.
     python3 -m unittest -v        # pruebas
     python3 -m app.cargar_datos   # crea datos/tienda.db
 
-No requiere instalar dependencias.
+Esta etapa no requiere instalar dependencias.
+
+## Entorno virtual (para la API, siguiente etapa)
+
+    sudo apt install python3-venv
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements.txt
 
 ## Contenido
 
