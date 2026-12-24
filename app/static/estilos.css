@@ -88,6 +88,7 @@ aside { flex: 1 1 380px; min-width: 0; }
 .escaner input { border: 0; outline: 0; padding: 0; height: 100%; color: #1d1c1a; font-size: 17px; }
 .escaner:focus-within { outline: 3px solid #17663f66; }
 #form-buscar .fila > button { min-height: 52px; font-size: 16px; }
+.boton-buscar { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; min-height: 50px; }
 #resultados { display: flex; flex-direction: column; gap: 4px; }
 #resultados button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; }
 #rapidos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
@@ -278,3 +279,7 @@ main.vertical { flex-wrap: nowrap; }
 .llego select { width: 150px; }
 .captura .llego input { width: 54px; }
 .captura th, .captura td { padding: 10px 6px; }
+.fila > button.contorno, .fila > #inventario-nuevo + button { flex: none; }
+#resultados button > span:first-child, .opciones button > span:first-child { flex: 1; }
+.etiqueta-agregar { color: #17663f; font-weight: 700; white-space: nowrap; }
+#vista-entradas .resto > .fila > * { min-height: 52px; }

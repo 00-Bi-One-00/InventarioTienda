@@ -77,10 +77,10 @@
               <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5v14M6 5v14M10 5v14M13 5v14M17 5v14M21 5v14"></path></svg>
               <input id="buscar" autocomplete="off" placeholder="Ej. 7501055300075, galletas, 101">
             </div>
-            <button class="principal">Agregar</button>
+            <button type="button" id="boton-buscar" class="principal boton-buscar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Buscar</button>
           </div>
           <div id="resultados"></div>
-          <span class="tenue">Con la pistola lectora no hace falta tocar nada: el producto se agrega solo al ticket.</span>
+          <span class="tenue">Escribe y elige de la lista. Con la pistola lectora el producto se agrega solo al ticket.</span>
         </form>
         <div class="tarjeta">
           <div class="titulo"><h2>Botones rápidos: granel y productos sin código</h2><span class="tenue">Escribe el código verde en la barra de arriba o toca el botón</span></div>
@@ -304,6 +304,7 @@
             <form id="form-entrada-buscar" class="escaner"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5v14M6 5v14M10 5v14M13 5v14M17 5v14M21 5v14"></path></svg>
               <input id="entrada-buscar" autocomplete="off" aria-label="Escanear o buscar producto" placeholder="Escanea un producto o escribe su nombre">
             </form>
+            <button type="button" id="entrada-boton-buscar" class="principal boton-buscar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Buscar</button>
             <button type="button" id="producto-nuevo" class="contorno">+ Producto nuevo</button>
           </div>
           <div id="entrada-resultados" class="opciones"></div>
@@ -340,7 +341,7 @@
     <main class="vertical">
       <div class="titulo">
         <div><h1>Inventario</h1><p class="tenue">Qué hay, qué falta y qué se vende más. Ordenado de lo más urgente a lo que sobra.</p></div>
-        <button type="button" class="principal" data-ir="entradas">Registrar entrada</button>
+        <div class="fila"><button type="button" id="inventario-nuevo" class="contorno">+ Producto nuevo</button><button type="button" class="principal" data-ir="entradas">Registrar entrada</button></div>
       </div>
       <div id="cifras"></div>
       <form id="form-ajuste" class="tarjeta" hidden>

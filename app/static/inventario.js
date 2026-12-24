@@ -144,25 +144,21 @@ function calcularEntrada() {
 
 const aMilesimasConSigno = (texto) => Math.round(Number(texto) * 1000);   // admite negativos
 
-$("form-entrada-buscar").onsubmit = seguro(async () => {
-  const texto = $("entrada-buscar").value.trim();
-  if (!texto) return;
-  $("entrada-buscar").value = "";
-  const encontrados = await api("/api/productos?q=" + encodeURIComponent(texto));
-  if (encontrados.length === 1) return agregarEntrada(encontrados[0].id);
-  const opciones = encontrados.map((p) => crear("button", { type: "button", onclick: seguro(() => agregarEntrada(p.id)) },
-    crear("span", { textContent: p.nombre }), crear("span", { className: "tenue", textContent: "Hay " + p.existencia })));
-  if (!encontrados.length) {
+buscador({
+  forma: $("form-entrada-buscar"), campo: $("entrada-buscar"), boton: $("entrada-boton-buscar"),
+  lista: $("entrada-resultados"),
+  detalle: (p) => "Hay " + p.existencia + unidadCorta(p),
+  agregar: (p) => agregarEntrada(p.id),
+  sinResultados: (texto) => {
     // Un código escaneado que no existe pasa directo al registro.
     const esCodigo = /^\d{6,}$/.test(texto);
-    opciones.push(crear("button", { type: "button", textContent: `No se encontró "${texto}". Registrarlo como producto nuevo`,
-      onclick: seguro(() => mostrarProducto(null, esCodigo ? { codigo_barras: texto } : { nombre: texto })) }));
-  }
-  $("entrada-resultados").replaceChildren(...opciones);
+    return crear("button", { type: "button", textContent: `No se encontró "${texto}". Registrarlo como producto nuevo`,
+      onclick: seguro(() => mostrarProducto(null, esCodigo ? { codigo_barras: texto } : { nombre: texto })) });
+  },
 });
 
 $("proveedor").oninput = guardarBorrador;
-$("producto-nuevo").onclick = seguro(() => mostrarProducto(null));
+for (const id of ["producto-nuevo", "inventario-nuevo"]) $(id).onclick = seguro(() => mostrarProducto(null));
 $("entrada-borrador").onclick = () => {
   guardarBorrador();
   $("entrada-aviso").textContent = "Borrador guardado en este equipo. Puedes seguir después.";

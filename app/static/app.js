@@ -230,17 +230,55 @@ async function cargarRapidos() {
   $("rapidos").replaceChildren(...productos.map(botonProducto));
 }
 
-$("form-buscar").onsubmit = seguro(async () => {
-  const texto = $("buscar").value.trim();
-  if (!texto) return;
-  // Se vacía antes de esperar, para que el siguiente escaneo no se junte con este.
-  $("buscar").value = "";
-  $("resultados").replaceChildren();
-  const encontrados = await api("/api/productos?q=" + encodeURIComponent(texto));
-  if (encontrados.length === 1) return agregar(encontrados[0]);
-  if (!encontrados.length) throw new Error("No se encontró: " + texto);
-  $("resultados").replaceChildren(...encontrados.map((p) => crear("button", { type: "button", onclick: () => agregar(p) },
-    crear("span", { textContent: p.nombre }), crear("strong", { textContent: "$" + p.precio }))));
+// Buscador de Ventas y Entradas. Muestra la lista mientras se escribe o al tocar Buscar;
+// Enter (lo que manda la pistola lectora) agrega directo si solo hay uno.
+function buscador({ forma, campo, boton, lista, detalle, agregar, sinResultados }) {
+  let pedido = 0;   // para ignorar respuestas de lo que ya se borró o cambió
+  let reloj;
+
+  function limpiar() {
+    pedido += 1;
+    clearTimeout(reloj);
+    lista.replaceChildren();
+  }
+
+  async function buscar(directo) {
+    const texto = campo.value.trim();
+    limpiar();
+    if (!texto) return;
+    const este = pedido;
+    // Se vacía antes de esperar, para que el siguiente escaneo no se junte con este.
+    if (directo) campo.value = "";
+    const encontrados = await api("/api/productos?q=" + encodeURIComponent(texto));
+    if (directo && encontrados.length === 1) return agregar(encontrados[0]);
+    if (!directo && este !== pedido) return;
+    lista.replaceChildren(...encontrados.map((p) => crear("button", {
+      type: "button",
+      onclick: seguro(async () => { limpiar(); campo.value = ""; await agregar(p); }),
+    },
+      crear("span", { textContent: p.nombre }),
+      crear("span", { className: "tenue", textContent: detalle(p) }),
+      crear("span", { className: "etiqueta-agregar", textContent: "+ Agregar" }))));
+    if (!encontrados.length) lista.append(sinResultados(texto));
+  }
+
+  forma.onsubmit = seguro(() => buscar(true));
+  campo.oninput = () => {
+    limpiar();
+    reloj = setTimeout(seguro(() => buscar(false)), 250);
+  };
+  boton.onclick = seguro(async () => {
+    campo.focus();
+    if (!campo.value.trim()) throw new Error("Escribe el nombre o código que buscas.");
+    await buscar(false);
+  });
+}
+
+buscador({
+  forma: $("form-buscar"), campo: $("buscar"), boton: $("boton-buscar"), lista: $("resultados"),
+  detalle: (p) => "$" + p.precio + (p.unidad === "kg" ? " / kg" : " c/u"),
+  agregar: (p) => agregar(p),
+  sinResultados: (texto) => crear("p", { className: "tenue", textContent: "No se encontró: " + texto }),
 });
 
 // --- Agregar y báscula ---
