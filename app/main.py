@@ -20,6 +20,11 @@ def crear_app(ruta_bd=db.RUTA_BD):
     app = FastAPI(title="Inventario y ventas")
     sesiones = Sesiones()
 
+    if Path(ruta_bd).exists():
+        con = db.conectar(ruta_bd)
+        db.actualizar_esquema(con)
+        con.close()
+
     def conexion():
         if not Path(ruta_bd).exists():
             raise HTTPException(503, "No existe la base de datos. Ejecuta: python3 -m app.cargar_datos")
@@ -127,7 +132,7 @@ def crear_app(ruta_bd=db.RUTA_BD):
     @app.post("/api/clientes", status_code=201)
     def crear_cliente(datos: ClienteNuevo, usuario=Depends(usuario_requerido),
                       con=Depends(conexion)):
-        return fiado.crear(con, datos)
+        return fiado.crear(con, datos, usuario)
 
     @app.get("/api/clientes/{cliente_id}")
     def ver_cliente(cliente_id: int, usuario=Depends(usuario_requerido), con=Depends(conexion)):

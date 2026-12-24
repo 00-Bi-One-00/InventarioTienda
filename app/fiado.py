@@ -27,14 +27,16 @@ def lista(con):
     return [resumen(fila) for fila in filas]
 
 
-def crear(con, datos):
+def crear(con, datos, usuario):
     nombre = " ".join(datos.nombre.split())
     if not nombre:
         raise HTTPException(422, "Escribe el nombre del cliente")
     try:
         with con:
-            nuevo = con.execute("INSERT INTO clientes (nombre, limite) VALUES (?, ?)",
-                                (nombre, a_centavos(datos.limite))).lastrowid
+            nuevo = con.execute(
+                """INSERT INTO clientes (nombre, limite, creado_por, creado_en)
+                   VALUES (?, ?, ?, datetime('now', 'localtime'))""",
+                (nombre, a_centavos(datos.limite), usuario["id"])).lastrowid
     except sqlite3.IntegrityError:
         raise HTTPException(409, "Ya hay un cliente con ese nombre")
     return resumen(saldo(con, nuevo))
@@ -63,7 +65,10 @@ def cuenta(con, cliente_id):
         acumulado += monto
         filas.append({"fecha": fecha, "concepto": concepto, "monto": pesos(monto),
                       "saldo": pesos(acumulado)})
-    return {**resumen(cliente), "movimientos": filas[::-1]}
+    alta = con.execute("""SELECT u.nombre AS por, c.creado_en AS fecha FROM clientes c
+                          JOIN usuarios u ON u.id = c.creado_por WHERE c.id = ?""",
+                       (cliente_id,)).fetchone()
+    return {**resumen(cliente), "alta": alta and dict(alta), "movimientos": filas[::-1]}
 
 
 def abonar(con, cliente_id, datos, usuario):

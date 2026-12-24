@@ -136,6 +136,8 @@ class ApiTest(unittest.TestCase):
         r = self.api.post("/api/clientes", json={"nombre": "Lupe", "limite": "50"}, headers=sesion)
         self.assertEqual(r.status_code, 201, r.text)
         cliente = r.json()["id"]
+        alta = self.api.get(f"/api/clientes/{cliente}", headers=sesion).json()["alta"]
+        self.assertEqual(alta["por"], "Rosa")
         lineas = [{"producto_id": self.producto("101")["id"], "cantidad": "1"}]
         fiado = {"metodo": "fiado", "cliente_id": cliente}
         self.assertEqual(self.vender(lineas, **fiado).status_code, 403)
@@ -150,6 +152,19 @@ class ApiTest(unittest.TestCase):
         r = self.api.post(abonos, json={"monto": "40", "metodo": "efectivo"}, headers=sesion)
         self.assertEqual(r.json()["saldo"], "16.00")
         self.assertEqual(len(r.json()["movimientos"]), 3)
+
+    def test_base_anterior_recibe_las_columnas_nuevas(self):
+        con = db.conectar(self.ruta)
+        with con:
+            con.execute("ALTER TABLE clientes DROP COLUMN creado_en")
+            con.execute("INSERT INTO clientes (nombre, limite) VALUES ('Antiguo', 100)")
+        con.close()
+        self.api = TestClient(crear_app(self.ruta))
+        self.addCleanup(self.api.close)
+        sesion = self.entrar()
+        cliente = self.api.get("/api/clientes", headers=sesion).json()[0]
+        cuenta = self.api.get(f"/api/clientes/{cliente['id']}", headers=sesion).json()
+        self.assertIsNone(cuenta["alta"])
 
 
 if __name__ == "__main__":

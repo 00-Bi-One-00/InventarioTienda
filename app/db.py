@@ -27,3 +27,12 @@ def cifrar_pin(pin, sal=None):
     """Devuelve (hash, sal). El PIN nunca se guarda tal cual."""
     sal = sal or os.urandom(16)
     return hashlib.pbkdf2_hmac("sha256", pin.encode(), sal, 200_000), sal
+
+
+def actualizar_esquema(con):
+    """Agrega a una base ya existente lo nuevo, sin borrar sus datos."""
+    columnas = {fila["name"] for fila in con.execute("PRAGMA table_info(clientes)")}
+    for nombre, tipo in (("creado_por", "INTEGER REFERENCES usuarios(id)"), ("creado_en", "TEXT")):
+        if nombre not in columnas:
+            con.execute(f"ALTER TABLE clientes ADD COLUMN {nombre} {tipo}")
+    con.commit()

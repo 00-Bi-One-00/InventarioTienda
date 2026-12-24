@@ -124,7 +124,9 @@ CREATE TABLE clientes (
     id      INTEGER PRIMARY KEY,
     nombre  TEXT NOT NULL UNIQUE,
     limite  INTEGER NOT NULL DEFAULT 0 CHECK (limite >= 0),
-    activo  INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1))
+    activo  INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
+    creado_por  INTEGER REFERENCES usuarios(id),
+    creado_en   TEXT
 );
 
 CREATE TABLE ventas (

@@ -36,6 +36,10 @@ async function cargarCuentas() {
 
 function mostrarCuenta(cuenta) {
   $("sel-nombre").textContent = cuenta.nombre;
+  const alta = cuenta.alta;
+  $("sel-alta").textContent = alta
+    ? `Dado de alta por ${alta.por} el ${alta.fecha.slice(8, 10)}/${alta.fecha.slice(5, 7)}/${alta.fecha.slice(0, 4)}`
+    : "Sin registro de quién lo dio de alta";
   $("sel-debe").textContent = "$" + cuenta.saldo;
   $("sel-limite").textContent = "Límite $" + cuenta.limite;
   $("movimientos").replaceChildren(...cuenta.movimientos.map((m) => {
