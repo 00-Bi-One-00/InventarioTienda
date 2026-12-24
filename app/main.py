@@ -4,12 +4,14 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.staticfiles import StaticFiles
 
 from . import db, ventas
 from .conversiones import a_centavos, cantidad, pesos
 from .esquemas import AperturaCaja, PinEntrada, VentaNueva
 from .seguridad import Sesiones
 
+PANTALLAS = Path(__file__).resolve().parent / "static"
 bearer = HTTPBearer(auto_error=False, description="Token que entrega POST /api/sesion")
 
 
@@ -77,12 +79,19 @@ def crear_app(ruta_bd=db.RUTA_BD):
         return datos_caja(con)
 
     @app.get("/api/productos")
-    def productos(q: str = "", con=Depends(conexion)):
-        """Busca por código de barras, código corto o parte del nombre."""
+    def productos(q: str = "", rapidos: bool = False, con=Depends(conexion)):
+        """Busca por código de barras, código corto o parte del nombre.
+
+        Con `rapidos=true` devuelve los que tienen código corto (botones rápidos).
+        """
         q = q.strip()
         base = "SELECT * FROM productos WHERE activo = 1"
-        filas = con.execute(base + " AND (codigo_barras = ? OR codigo_corto = ?)", (q, q)).fetchall()
-        if not filas:
+        if rapidos:
+            filas = con.execute(base + " AND codigo_corto IS NOT NULL ORDER BY codigo_corto").fetchall()
+        else:
+            filas = con.execute(base + " AND (codigo_barras = ? OR codigo_corto = ?)",
+                                (q, q)).fetchall()
+        if not filas and not rapidos:
             # Se compara en Python para que 'maiz' encuentre 'Maíz'.
             buscado = sin_acentos(q)
             filas = [f for f in con.execute(base + " ORDER BY nombre")
@@ -103,6 +112,8 @@ def crear_app(ruta_bd=db.RUTA_BD):
     def ver_venta(venta_id: int, usuario=Depends(usuario_requerido), con=Depends(conexion)):
         return ventas.detalle(con, venta_id)
 
+    # Las pantallas. Va al final para no tapar las rutas /api.
+    app.mount("/", StaticFiles(directory=PANTALLAS, html=True), name="pantallas")
     return app
 
 

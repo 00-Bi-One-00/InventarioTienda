@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Control de la tienda</title>
+  <link rel="stylesheet" href="estilos.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <p id="aviso" role="alert" hidden></p>
+
+  <section id="vista-acceso" class="centrada" hidden>
+    <h1>Control de la tienda</h1>
+    <button type="button" id="venta-rapida" class="oscuro ancho">Venta rápida (sin PIN)</button>
+    <div class="tarjeta ancho">
+      <h2>¿Quién atiende?</h2>
+      <div id="usuarios" class="rejilla"></div>
+      <form id="form-pin">
+        <label for="pin">PIN de 4 dígitos</label>
+        <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        <button class="principal">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="vista-caja" class="centrada" hidden>
+    <h1>Abrir caja</h1>
+    <form id="form-caja" class="tarjeta ancho">
+      <label for="fondo">¿Con cuánto efectivo empieza la caja?</label>
+      <input id="fondo" class="grande" inputmode="decimal" autocomplete="off" placeholder="0.00">
+      <button class="principal">Abrir caja y empezar a vender</button>
+    </form>
+  </section>
+
+  <section id="vista-ventas" hidden>
+    <header>
+      <strong>Control de la tienda</strong>
+      <span id="atiende"></span>
+      <button type="button" id="salir">Cambiar usuario</button>
+    </header>
+    <main>
+      <div class="columna">
+        <form id="form-buscar" class="tarjeta">
+          <label for="buscar">Escanea el código de barras o escribe el nombre o código corto</label>
+          <div class="fila">
+            <input id="buscar" autocomplete="off" placeholder="Ej. galletas o 101">
+            <button class="principal">Agregar</button>
+          </div>
+          <div id="resultados"></div>
+        </form>
+        <div class="tarjeta">
+          <h2>Botones rápidos</h2>
+          <div id="rapidos" class="rejilla"></div>
+        </div>
+      </div>
+      <aside class="tarjeta">
+        <h2>Ticket de venta</h2>
+        <div id="ticket"></div>
+        <div class="total"><span>Total</span><strong id="total">$0.00</strong></div>
+        <div class="fila" role="group" aria-label="Forma de pago">
+          <button type="button" id="pago-efectivo">Efectivo</button>
+          <button type="button" id="pago-tarjeta">Tarjeta</button>
+        </div>
+        <div id="zona-efectivo">
+          <label for="recibido">El cliente paga con</label>
+          <input id="recibido" class="grande" inputmode="decimal" autocomplete="off" placeholder="Pago exacto">
+          <div class="total chico"><span id="cambio-etiqueta">Cambio</span><strong id="cambio">$0.00</strong></div>
+        </div>
+        <button type="button" id="cobrar" class="principal grande">Cobrar</button>
+        <button type="button" id="cancelar">Vaciar ticket</button>
+        <div id="resumen" role="status" hidden></div>
+      </aside>
+    </main>
+  </section>
+</body>
+</html>

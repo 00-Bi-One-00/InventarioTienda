@@ -57,6 +57,13 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.producto("101")["nombre"], "Jitomate")
         self.assertEqual(self.producto("maiz de la")["nombre"], "Maíz de la casa")
 
+    def test_botones_rapidos_y_pantallas(self):
+        rapidos = self.api.get("/api/productos", params={"rapidos": True}).json()
+        self.assertEqual(rapidos[0]["codigo_corto"], "101")
+        self.assertTrue(all(p["codigo_corto"] for p in rapidos))
+        for ruta in ("/", "/app.js", "/estilos.css"):
+            self.assertEqual(self.api.get(ruta).status_code, 200, ruta)
+
     def test_no_se_vende_con_caja_cerrada(self):
         r = self.vender([{"producto_id": 1, "cantidad": "1"}])
         self.assertEqual(r.status_code, 409)
