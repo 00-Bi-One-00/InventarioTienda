@@ -175,7 +175,7 @@ $("form-efectivo").onsubmit = seguro(async () => {
 
 const SECCIONES = {
   ventas: entrarAVender, entradas: mostrarEntradas, inventario: mostrarInventario, precios: mostrarPrecios,
-  fiado: mostrarFiado, corte: mostrarCorte, efectivo: mostrarEfectivo,
+  fiado: mostrarFiado, corte: mostrarCorte, efectivo: mostrarEfectivo, devoluciones: mostrarDevoluciones,
 };
 for (const boton of document.querySelectorAll("[data-ir]")) {
   boton.onclick = seguro(() => SECCIONES[boton.dataset.ir]());

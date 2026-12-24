@@ -16,7 +16,7 @@ async function cargarCuentas() {
   $("clientes").replaceChildren(...clientes.map((c) => {
     const debe = Math.round(Number(c.saldo) * 100);
     const limite = aCentavos(c.limite);
-    const uso = limite ? Math.min(100, Math.round(100 * debe / limite)) : (debe ? 100 : 0);
+    const uso = limite ? Math.max(0, Math.min(100, Math.round(100 * debe / limite))) : (debe > 0 ? 100 : 0);
     const cerca = uso >= 85;
     const barra = crear("span", { className: cerca ? "cerca" : "" });
     barra.style.width = uso + "%";
@@ -25,9 +25,9 @@ async function cargarCuentas() {
       onclick: seguro(async () => { cuentas.elegido = c.id; $("abono").value = ""; await cargarCuentas(); }),
     },
       crear("span", { className: "par" }, crear("strong", { textContent: c.nombre }),
-        crear("strong", { textContent: pesos(debe), className: cerca ? "negativo" : "" })),
+        crear("strong", { textContent: debe < 0 ? "A favor " + pesos(-debe) : pesos(debe), className: cerca ? "negativo" : "" })),
       crear("span", { className: "barra" }, barra),
-      crear("span", { className: "tenue", textContent: debe ? `Usa ${uso}% de su límite de $${c.limite}` : "Al corriente" }));
+      crear("span", { className: "tenue", textContent: debe > 0 ? `Usa ${uso}% de su límite de $${c.limite}` : "Al corriente" }));
   }));
   if (!clientes.length) $("clientes").append(crear("p", { className: "tenue", textContent: "Aún no hay clientes." }));
   $("detalle").hidden = cuentas.elegido === null;
@@ -40,7 +40,7 @@ function mostrarCuenta(cuenta) {
   $("sel-alta").textContent = alta
     ? `Dado de alta por ${alta.por} el ${alta.fecha.slice(8, 10)}/${alta.fecha.slice(5, 7)}/${alta.fecha.slice(0, 4)}`
     : "Sin registro de quién lo dio de alta";
-  $("sel-debe").textContent = "$" + cuenta.saldo;
+  $("sel-debe").textContent = cuenta.saldo.startsWith("-") ? "A favor $" + cuenta.saldo.slice(1) : "$" + cuenta.saldo;
   $("sel-limite").textContent = "Límite $" + cuenta.limite;
   $("movimientos").replaceChildren(...cuenta.movimientos.map((m) => {
     const abono = m.monto.startsWith("-");
@@ -48,7 +48,7 @@ function mostrarCuenta(cuenta) {
       crear("th", { scope: "row", textContent: m.fecha.slice(8, 10) + "/" + m.fecha.slice(5, 7) }),
       crear("td", { textContent: m.concepto }),
       crear("td", { textContent: (abono ? "\u2212$" : "+$") + m.monto.replace("-", "") }),
-      crear("td", { textContent: "$" + m.saldo }));
+      crear("td", { textContent: m.saldo.startsWith("-") ? "A favor $" + m.saldo.slice(1) : "$" + m.saldo }));
   }));
   for (const boton of $("formas-abono").children) {
     boton.className = boton.dataset.metodo === cuentas.metodo ? "activo" : "";

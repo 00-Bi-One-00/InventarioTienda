@@ -283,3 +283,24 @@ main.vertical { flex-wrap: nowrap; }
 #resultados button > span:first-child, .opciones button > span:first-child { flex: 1; }
 .etiqueta-agregar { color: #17663f; font-weight: 700; white-space: nowrap; }
 #vista-entradas .resto > .fila > * { min-height: 52px; }
+
+/* Devoluciones */
+.par-botones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.par-botones button { background: #f7f6f2; border-color: #e3e0d8; font-size: 14px; padding: 0 8px; }
+#form-ticket .columnita { flex: 1 1 220px; font-weight: 600; color: #1d1c1a; }
+#form-ticket input { height: 48px; border: 2px solid #17663f; font-size: 17px; font-weight: 600; }
+#form-ticket button { min-height: 48px; }
+#datos-ticket { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; background: #f7f6f2; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.devuelve { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eeebe4; }
+.devuelve > .que { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; }
+.devuelve button, .devuelve input { min-height: 38px; height: 38px; border-radius: 8px; }
+.devuelve input { width: 64px; padding: 0; text-align: center; font-weight: 600; }
+.devuelve button { font-size: 13px; font-weight: 600; padding: 0 10px; }
+.devuelve button.marca-linea { width: 34px; padding: 0; font-size: 18px; border-width: 2px; color: #17663f; }
+.devuelve button.marca-linea.puesta, .devuelve button.anaquel { background: #17663f; border-color: #17663f; color: #fff; }
+.devuelve button.merma { background: #b42318; border-color: #b42318; color: #fff; }
+.devuelve > strong { min-width: 80px; text-align: right; }
+.borde-verde { border: 2px solid #17663f; }
+#form-cancelar p { font-size: 14px; line-height: 1.5; color: #3f3c36; }
+#form-cancelar .peligro { margin: 0; border-color: #b42318; font-weight: 600; }
+.tarjeta > .columnita { flex: none; }

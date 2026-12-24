@@ -7,9 +7,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 
 from . import caja as cortes
-from . import db, espera, fiado, inventario, ventas
+from . import db, devoluciones, espera, fiado, inventario, ventas
 from .conversiones import a_centavos, cantidad, pesos
-from .esquemas import (Abono, Ajuste, AperturaCaja, CambiosPrecio, CierreCaja, ClienteNuevo,
+from .esquemas import (Abono, Ajuste, AperturaCaja, CambiosPrecio, Cancelacion, CierreCaja,
+                       ClienteNuevo, Devolucion,
                        EntradaMercancia, MovimientoEfectivo, PinEntrada, ProductoDatos,
                        TicketEnEspera, VentaNueva)
 from .seguridad import Sesiones
@@ -185,7 +186,7 @@ def crear_app(ruta_bd=db.RUTA_BD):
 
     def revisar_pin_dueno(con, pin):
         if pin is None:
-            raise HTTPException(403, "Un retiro del dueño necesita su PIN")
+            raise HTTPException(403, "Hace falta el PIN del dueño")
         duenos = con.execute("SELECT id FROM usuarios WHERE rol = 'dueno' AND activo = 1").fetchall()
         for dueno in duenos:
             try:
@@ -244,6 +245,25 @@ def crear_app(ruta_bd=db.RUTA_BD):
     @app.post("/api/precios")
     def precios(datos: CambiosPrecio, usuario=Depends(dueno_requerido), con=Depends(conexion)):
         return inventario.cambiar_precios(con, datos, usuario)
+
+    @app.get("/api/tickets")
+    def tickets_del_dia(usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return devoluciones.del_dia(con)
+
+    @app.get("/api/tickets/{venta_id}")
+    def ver_ticket(venta_id: int, usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return devoluciones.ticket(con, venta_id)
+
+    @app.post("/api/devoluciones", status_code=201)
+    def devolver(datos: Devolucion, usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return devoluciones.devolver(con, datos, usuario)
+
+    @app.post("/api/tickets/{venta_id}/cancelar")
+    def cancelar_ticket(venta_id: int, datos: Cancelacion, usuario=Depends(usuario_requerido),
+                        con=Depends(conexion)):
+        if usuario["rol"] != "dueno":
+            revisar_pin_dueno(con, datos.pin_dueno)
+        return devoluciones.cancelar(con, venta_id, usuario)
 
     # Las pantallas. Va al final para no tapar las rutas /api.
     app.mount("/", StaticFiles(directory=PANTALLAS, html=True), name="pantallas")

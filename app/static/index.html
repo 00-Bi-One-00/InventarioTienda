@@ -8,6 +8,7 @@
   <script src="app.js" defer></script>
   <script src="fiado.js" defer></script>
   <script src="inventario.js" defer></script>
+  <script src="devoluciones.js" defer></script>
   <script src="caja.js" defer></script>
 </head>
 <body>
@@ -128,6 +129,10 @@
         <div id="resumen" role="status" hidden></div>
         <button type="button" id="cobrar" class="principal grande">Cobrar</button>
         <button type="button" id="cancelar">Cancelar venta</button>
+        <div class="par-botones">
+          <button type="button" data-ir="devoluciones">Devolución</button>
+          <button type="button" data-ir="efectivo">Entrada / salida de efectivo</button>
+        </div>
       </aside>
     </main>
   </section>
@@ -195,6 +200,7 @@
         <div><h1>Corte de caja</h1><p id="turno" class="tenue"></p></div>
         <div class="fila">
           <button type="button" class="contorno" data-ir="efectivo">Entrada / salida de efectivo</button>
+          <button type="button" class="contorno" data-ir="devoluciones">Devoluciones</button>
           <button type="button" id="ver-cortes">Ver cortes anteriores</button>
         </div>
       </div>
@@ -440,6 +446,54 @@
         <p id="solo-dueno" class="tenue" hidden>Solo el dueño puede cambiar un producto que ya existe.</p>
         <div class="derecha"><button type="button" id="producto-baja" class="peligro">Dar de baja</button><button id="producto-guardar" class="principal">Guardar producto</button></div>
       </form>
+    </main>
+  </section>
+
+  <section id="vista-devoluciones" hidden>
+    <header>
+      <strong>Control de la tienda</strong>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="corte" class="activo" aria-current="page">Caja</button></nav>
+      <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
+    </header>
+    <main class="vertical">
+      <div>
+        <button type="button" class="enlace" data-ir="ventas">← Volver a Ventas</button>
+        <h1>Devoluciones y cancelaciones</h1>
+        <p class="tenue">Busca el ticket, marca lo que regresa el cliente y elige si el producto vuelve al anaquel o se da de baja.</p>
+      </div>
+      <div class="cuentas">
+        <div class="tarjeta resto">
+          <form id="form-ticket" class="fila">
+            <label class="columnita">Número de ticket<input id="numero-ticket" inputmode="numeric" autocomplete="off"></label>
+            <button class="principal">Buscar</button>
+            <button type="button" id="tickets-hoy">Ver tickets de hoy</button>
+          </form>
+          <div id="lista-tickets" class="opciones"></div>
+          <div id="exito-devolucion" class="exito" role="status" hidden></div>
+          <div id="datos-ticket" hidden><span id="ticket-quien"></span><span id="ticket-pago"></span></div>
+          <div id="lineas-ticket"></div>
+          <label id="zona-motivo" class="columnita" hidden>Motivo
+            <select id="motivo"><option>Producto en mal estado o caducado</option><option>El cliente se equivocó de producto</option><option>Se cobró de más</option><option>Otro</option></select>
+          </label>
+        </div>
+        <div id="lado-ticket" class="lateral" hidden>
+          <div class="tarjeta borde-verde">
+            <h2>Resumen de la devolución</h2>
+            <div class="par"><span>Productos marcados</span><strong id="marcados"></strong></div>
+            <div class="par"><span>Vuelven al inventario</span><strong id="al-anaquel"></strong></div>
+            <div class="par"><span>Se dan de baja (merma)</span><strong id="a-merma"></strong></div>
+            <div class="total"><span>Devolver al cliente</span><strong id="a-devolver"></strong></div>
+            <span id="como-devolver" class="tenue"></span>
+            <button type="button" id="registrar-devolucion" class="principal grande">Registrar devolución</button>
+          </div>
+          <form id="form-cancelar" class="tarjeta">
+            <h2>Cancelar ticket completo</h2>
+            <p id="cancelar-explica"></p>
+            <label id="zona-pin-cancelar" class="columnita">PIN del dueño<input id="pin-cancelar" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+            <button id="boton-cancelar-ticket" class="peligro">Cancelar ticket</button>
+          </form>
+        </div>
+      </div>
     </main>
   </section>
 </body>

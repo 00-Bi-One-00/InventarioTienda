@@ -113,3 +113,20 @@ class CambioPrecio(Entrada):
 
 class CambiosPrecio(Entrada):
     cambios: list[CambioPrecio] = Field(min_length=1, max_length=300)
+
+
+class LineaDevuelta(Entrada):
+    venta_linea_id: int
+    cantidad: Decimal = Field(gt=0, le=100_000, decimal_places=3)
+    destino: Literal["anaquel", "merma"]
+
+
+class Devolucion(Entrada):
+    venta_id: int
+    motivo: str = Field(min_length=1, max_length=80)
+    lineas: list[LineaDevuelta] = Field(min_length=1, max_length=200)
+
+
+class Cancelacion(Entrada):
+    # No hace falta si quien atiende es el dueño.
+    pin_dueno: str | None = Field(default=None, pattern=r"^\d{4}$")

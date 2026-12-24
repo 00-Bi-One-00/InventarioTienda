@@ -61,7 +61,7 @@ class ApiTest(unittest.TestCase):
         rapidos = self.api.get("/api/productos", params={"rapidos": True}).json()
         self.assertEqual(rapidos[0]["codigo_corto"], "101")
         self.assertTrue(all(p["codigo_corto"] for p in rapidos))
-        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js",
+        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js", "/devoluciones.js",
                      "/estilos.css",
                      "/fuentes/inter-latin-400-normal.woff2"):
             self.assertEqual(self.api.get(ruta).status_code, 200, ruta)
@@ -235,6 +235,45 @@ class ApiTest(unittest.TestCase):
 
         self.assertEqual(self.api.delete(ruta, headers=dueno).status_code, 204)
         self.assertEqual(self.api.get(ficha, headers=rosa).status_code, 404)
+
+    def test_devolucion_por_partes_merma_y_fiado(self):
+        sesion = self.abrir()
+        cliente = self.api.post("/api/clientes", json={"nombre": "Lupe", "limite": "500"},
+                                headers=sesion).json()["id"]
+        jitomate = self.producto("101")
+        venta = self.vender([{"producto_id": jitomate["id"], "cantidad": "1.001"}], sesion,
+                            metodo="fiado", cliente_id=cliente).json()
+        ticket = self.api.get(f"/api/tickets/{venta['id']}", headers=sesion).json()
+        linea = ticket["lineas"][0]["venta_linea_id"]
+
+        def devolver(cuanto, destino="anaquel"):
+            return self.api.post("/api/devoluciones", headers=sesion, json={
+                "venta_id": venta["id"], "motivo": "Otro",
+                "lineas": [{"venta_linea_id": linea, "cantidad": cuanto, "destino": destino}]})
+
+        a = devolver("0.500").json()["total"]
+        antes = self.producto("101")["existencia"]
+        b = devolver("0.501", "merma").json()["total"]
+        self.assertEqual(f"{float(a) + float(b):.2f}", venta["total"])
+        self.assertEqual(self.producto("101")["existencia"], antes)  # la merma no regresa
+        self.assertEqual(devolver("0.001").status_code, 422)
+        cuenta = self.api.get(f"/api/clientes/{cliente}", headers=sesion).json()
+        self.assertEqual(cuenta["saldo"], "0.00")
+        self.assertEqual(len(cuenta["movimientos"]), 3)
+
+    def test_cancelar_ticket_pide_pin_del_dueno(self):
+        sesion = self.abrir()
+        antes = self.producto("101")["existencia"]
+        venta = self.vender([{"producto_id": self.producto("101")["id"], "cantidad": "1"}], sesion).json()
+        ruta = f"/api/tickets/{venta['id']}/cancelar"
+        self.assertEqual(self.api.post(ruta, json={}, headers=sesion).status_code, 403)
+        r = self.api.post(ruta, json={"pin_dueno": "1111"}, headers=sesion)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(self.producto("101")["existencia"], antes)
+        corte = self.api.get("/api/corte", headers=sesion).json()
+        self.assertEqual(corte["debe_haber"], "500.00")
+        self.assertEqual(self.api.post(ruta, json={"pin_dueno": "1111"},
+                                       headers=sesion).status_code, 409)
 
 
 if __name__ == "__main__":

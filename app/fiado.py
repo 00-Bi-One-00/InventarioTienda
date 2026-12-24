@@ -59,6 +59,11 @@ def cuenta(con, cliente_id):
                              (cliente_id,)):
         movimientos.append((abono["fecha"], f"Abono en {abono['metodo']}", -abono["monto"]))
 
+    for d in con.execute(
+            """SELECT d.venta_id, d.total, d.fecha FROM devoluciones d JOIN ventas v ON v.id = d.venta_id
+               WHERE v.cliente_id = ? AND d.metodo = 'fiado' AND v.estado = 'pagada'""", (cliente_id,)):
+        movimientos.append((d["fecha"], f"Devolución del ticket {d['venta_id']}", -d["total"]))
+
     acumulado = 0
     filas = []
     for fecha, concepto, monto in sorted(movimientos, key=lambda m: m[0]):
