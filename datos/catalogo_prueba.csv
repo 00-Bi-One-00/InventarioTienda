@@ -1,0 +1,106 @@
+categoria,nombre,unidad,precio,costo,minimo,existencia,codigo_corto,precio_cambiante
+Frutas y verduras,Jitomate,kg,28.00,19.00,5,3,101,1
+Frutas y verduras,Cebolla,kg,24.00,16.00,5,9,102,1
+Frutas y verduras,Plátano,kg,22.00,15.00,5,8,103,1
+Frutas y verduras,Limón,kg,35.00,24.00,3,4,104,1
+Frutas y verduras,Aguacate,kg,70.00,50.00,3,2.5,105,1
+Frutas y verduras,Papa,kg,26.00,18.00,6,14,106,1
+Frutas y verduras,Chile serrano,kg,40.00,28.00,2,3,107,1
+Frutas y verduras,Manzana,kg,45.00,32.00,4,7,108,1
+Frutas y verduras,Naranja,kg,20.00,13.00,6,12,109,1
+Frutas y verduras,Zanahoria,kg,18.00,12.00,3,5,110,1
+Frutas y verduras,Calabacita,kg,30.00,21.00,3,4,111,1
+Frutas y verduras,Tomate verde,kg,32.00,22.00,3,5,112,1
+Frutas y verduras,Chile jalapeño,kg,38.00,26.00,2,3,113,1
+Frutas y verduras,Chile poblano,kg,48.00,34.00,2,2,114,1
+Frutas y verduras,Pepino,kg,22.00,15.00,3,6,115,1
+Frutas y verduras,Lechuga,kg,25.00,17.00,2,3,116,1
+Frutas y verduras,Cilantro,kg,60.00,40.00,0.5,0.8,117,1
+Frutas y verduras,Ajo,kg,110.00,80.00,0.5,1,118,1
+Frutas y verduras,Papaya,kg,28.00,19.00,4,6,119,1
+Frutas y verduras,Sandía,kg,18.00,12.00,8,15,120,1
+Producción propia,Maíz de la casa,kg,12.00,6.00,20,38,201,1
+Producción propia,Elote,pieza,10.00,5.00,10,24,202,1
+Otros,Carbón bolsa 3 kg,pieza,65.00,48.00,5,16,301,1
+Otros,Huevo,kg,48.00,40.00,8,19,302,1
+Abarrotes,Arroz 1 kg,pieza,28.00,21.00,6,14,,0
+Abarrotes,Azúcar 1 kg,pieza,32.00,26.00,6,2,,0
+Abarrotes,Aceite vegetal 1 L,pieza,48.00,38.00,6,3,,0
+Abarrotes,Harina de trigo 1 kg,pieza,24.00,18.00,4,9,,0
+Abarrotes,Harina de maíz 1 kg,pieza,23.00,18.00,6,12,,0
+Abarrotes,Sal 1 kg,pieza,15.00,9.00,4,11,,0
+Abarrotes,Pasta para sopa 200 g,pieza,11.00,8.00,12,30,,0
+Abarrotes,Espagueti 200 g,pieza,12.00,8.50,8,18,,0
+Abarrotes,Puré de tomate 210 g,pieza,10.00,7.00,10,22,,0
+Abarrotes,Café soluble 95 g,pieza,78.00,62.00,3,5,,0
+Abarrotes,Chocolate en polvo 400 g,pieza,52.00,40.00,3,6,,0
+Abarrotes,Avena 400 g,pieza,26.00,19.00,3,7,,0
+Abarrotes,Lentejas 500 g,pieza,27.00,20.00,3,8,,0
+Abarrotes,Consomé en polvo 100 g,pieza,24.00,18.00,4,9,,0
+Abarrotes,Mayonesa 390 g,pieza,46.00,36.00,3,5,,0
+Abarrotes,Catsup 370 g,pieza,28.00,21.00,3,6,,0
+Abarrotes,Frijol negro,kg,38.00,29.00,8,4,303,0
+Abarrotes,Frijol bayo,kg,40.00,31.00,8,13,304,0
+Enlatados,Atún en agua 140 g,pieza,22.00,16.00,6,18,,0
+Enlatados,Sardina en tomate 425 g,pieza,42.00,32.00,3,7,,0
+Enlatados,Chiles en vinagre 220 g,pieza,18.00,13.00,6,15,,0
+Enlatados,Frijoles refritos lata 430 g,pieza,24.00,18.00,6,10,,0
+Enlatados,Elote en grano lata 220 g,pieza,17.00,12.00,4,8,,0
+Enlatados,Verduras mixtas lata 220 g,pieza,17.00,12.00,4,9,,0
+Enlatados,Leche condensada 375 g,pieza,34.00,26.00,3,6,,0
+Enlatados,Leche evaporada 360 g,pieza,24.00,18.00,4,8,,0
+Bebidas,Coca-Cola 600 ml,pieza,20.00,15.50,12,4,,0
+Bebidas,Coca-Cola 2 L,pieza,45.00,36.00,6,10,,0
+Bebidas,Coca-Cola lata 355 ml,pieza,18.00,13.00,6,14,,0
+Bebidas,Coca-Cola sin azúcar 600 ml,pieza,20.00,15.50,6,9,,0
+Bebidas,Refresco de toronja 600 ml,pieza,19.00,14.00,6,11,,0
+Bebidas,Refresco de manzana 600 ml,pieza,19.00,14.00,6,10,,0
+Bebidas,Agua natural 1 L,pieza,14.00,9.00,12,24,,0
+Bebidas,Agua natural 1.5 L,pieza,18.00,12.00,8,15,,0
+Bebidas,Jugo de mango 1 L,pieza,30.00,23.00,4,6,,0
+Bebidas,Bebida de naranja 600 ml,pieza,16.00,11.00,6,12,,0
+Bebidas,Bebida hidratante 625 ml,pieza,28.00,21.00,4,8,,0
+Bebidas,Cerveza lata 355 ml,pieza,22.00,17.00,12,30,,0
+Lácteos,Leche entera 1 L,pieza,29.00,24.00,6,0,,0
+Lácteos,Leche deslactosada 1 L,pieza,31.00,26.00,4,7,,0
+Lácteos,Yogur bebible 220 g,pieza,13.00,10.00,6,12,,0
+Lácteos,Crema 200 ml,pieza,22.00,17.00,4,6,,0
+Lácteos,Queso fresco 400 g,pieza,62.00,50.00,2,4,,0
+Lácteos,Mantequilla 90 g,pieza,24.00,18.00,3,5,,0
+Lácteos,Queso Oaxaca,kg,160.00,128.00,1,2.5,305,0
+Galletas,Galletas Marías 170 g,pieza,18.00,13.20,6,0,,0
+Galletas,Galletas saladas 185 g,pieza,22.00,17.00,4,9,,0
+Galletas,Galletas de chocolate 100 g,pieza,17.00,13.00,6,14,,0
+Galletas,Galletas surtidas 400 g,pieza,55.00,43.00,2,4,,0
+Pan,Pan de caja grande,pieza,48.00,40.00,3,5,,0
+Pan,Pan de caja integral,pieza,52.00,43.00,2,3,,0
+Pan,Tortillinas 10 pzas,pieza,26.00,20.00,8,5,,0
+Pan,Pan dulce surtido,pieza,9.00,6.00,10,20,,0
+Pan,Tostadas 360 g,pieza,36.00,28.00,3,6,,0
+Botanas y dulces,Papas fritas 45 g,pieza,19.00,14.00,8,16,,0
+Botanas y dulces,Frituras de maíz 62 g,pieza,18.00,13.00,8,15,,0
+Botanas y dulces,Cacahuates 100 g,pieza,20.00,14.00,5,11,,0
+Botanas y dulces,Paleta de caramelo,pieza,4.00,2.50,20,60,,0
+Botanas y dulces,Chicles caja,pieza,6.00,4.00,10,35,,0
+Botanas y dulces,Mazapán,pieza,7.00,4.50,10,28,,0
+Limpieza,Jabón de barra 400 g,pieza,28.00,21.00,8,2,,0
+Limpieza,Detergente en polvo 1 kg,pieza,45.00,35.00,4,8,,0
+Limpieza,Cloro 950 ml,pieza,18.00,12.00,4,9,,0
+Limpieza,Suavizante 850 ml,pieza,30.00,23.00,3,5,,0
+Limpieza,Lavatrastes 750 ml,pieza,38.00,29.00,3,6,,0
+Limpieza,Fibra para trastes,pieza,12.00,8.00,4,10,,0
+Limpieza,Papel higiénico 4 rollos,pieza,42.00,33.00,4,0,,0
+Limpieza,Servilletas 250 pzas,pieza,26.00,19.00,3,7,,0
+Limpieza,Bolsas para basura 10 pzas,pieza,24.00,17.00,3,6,,0
+Limpieza,Limpiador multiusos 1 L,pieza,28.00,21.00,3,5,,0
+Higiene personal,Jabón de tocador 150 g,pieza,18.00,13.00,6,14,,0
+Higiene personal,Champú 350 ml,pieza,52.00,41.00,2,4,,0
+Higiene personal,Pasta dental 100 ml,pieza,34.00,26.00,4,7,,0
+Higiene personal,Cepillo dental,pieza,22.00,15.00,3,8,,0
+Higiene personal,Desodorante 50 ml,pieza,45.00,35.00,2,4,,0
+Higiene personal,Toallas femeninas 10 pzas,pieza,32.00,24.00,4,6,,0
+Higiene personal,Pañales etapa 3 14 pzas,pieza,95.00,76.00,2,3,,0
+Higiene personal,Rastrillo desechable,pieza,14.00,9.00,5,12,,0
+Otros,Pilas AA par,pieza,32.00,22.00,3,6,,0
+Otros,Veladora,pieza,24.00,16.00,4,10,,0
+Otros,Cerillos caja,pieza,4.00,2.00,10,30,,0
