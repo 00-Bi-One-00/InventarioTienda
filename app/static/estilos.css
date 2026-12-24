@@ -34,10 +34,14 @@ aside { flex: 1 1 380px; min-width: 0; }
 .linea { border-bottom: 1px solid #eeebe4; padding: 10px 0; display: flex; flex-direction: column; gap: 6px; }
 .linea-titulo { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; }
 .linea-datos { display: flex; align-items: flex-end; gap: 8px; }
-.linea-datos label { display: flex; flex-direction: column; gap: 2px; font-weight: 400; font-size: 12px; color: #5f5b53; width: 92px; }
+.linea-datos label, .linea-datos .grupo { display: flex; flex-direction: column; gap: 2px; font-weight: 400; font-size: 12px; color: #5f5b53; width: 92px; }
+.linea-datos .grupo { width: auto; }
+.cantidad { display: flex; gap: 4px; }
+.cantidad input { width: 60px; text-align: center; }
+.cantidad button { width: 40px; padding: 0; font-size: 20px; color: #1d1c1a; }
 .linea-datos input { color: #1d1c1a; font-size: 16px; font-weight: 600; text-align: right; }
 .linea-datos .importe { margin-left: auto; font-weight: 700; font-size: 18px; }
-.quitar { color: #b42318; border-color: #f3c5c0; }
+.quitar { display: grid; place-items: center; width: 44px; padding: 0; border: 0; background: #fdecea; color: #b42318; }
 input.especial { border: 2px solid #b45309; background: #fffbeb; }
 input.mayoreo { border: 2px solid #1e4e8c; background: #e8f0fb; }
 input.falta { border: 2px solid #b42318; }

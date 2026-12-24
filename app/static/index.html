@@ -65,6 +65,13 @@
         <div id="zona-efectivo">
           <label for="recibido">El cliente paga con</label>
           <input id="recibido" class="grande" inputmode="decimal" autocomplete="off" placeholder="Pago exacto">
+          <span class="tenue">O toca un billete:</span>
+          <div id="billetes" class="fila">
+            <button type="button" data-billete="100">$100</button>
+            <button type="button" data-billete="200">$200</button>
+            <button type="button" data-billete="500">$500</button>
+            <button type="button">Exacto</button>
+          </div>
           <div class="total chico"><span id="cambio-etiqueta">Cambio</span><strong id="cambio">$0.00</strong></div>
         </div>
         <button type="button" id="cobrar" class="principal grande">Cobrar</button>

@@ -172,6 +172,32 @@ $("form-buscar").onsubmit = seguro(async () => {
 
 // --- Ticket ---
 
+function iconoBasura() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  for (const [n, v] of Object.entries({ viewBox: "0 0 24 24", width: 18, height: 18, fill: "none",
+    stroke: "currentColor", "stroke-width": 2, "aria-hidden": "true" })) svg.setAttribute(n, v);
+  const trazo = document.createElementNS(ns, "path");
+  trazo.setAttribute("d", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13");
+  svg.append(trazo);
+  return svg;
+}
+
+// Botones - y + para productos por pieza. Para quitar la línea está la basura.
+function conBotones(linea) {
+  const paso = (signo, nombre, delta) => crear("button", {
+    type: "button", textContent: signo, ariaLabel: nombre,
+    onclick: () => {
+      const actual = (aMilesimas(linea.cantidad) || 0) / 1000;
+      linea.cantidad = String(Math.max(1, Math.floor(actual) + delta));
+      linea.campoCantidad.value = linea.cantidad;
+      actualizar();
+    },
+  });
+  return crear("div", { className: "cantidad" },
+    paso("\u2212", "Quitar uno", -1), linea.campoCantidad, paso("+", "Agregar uno", 1));
+}
+
 function agregar(producto) {
   $("resultados").replaceChildren();
   $("resumen").hidden = true;
@@ -224,7 +250,7 @@ function dibujarTicket() {
   const filas = estado.ticket.map((linea) => {
     const esKg = linea.producto.unidad === "kg";
     linea.campoCantidad = crear("input", {
-      value: linea.cantidad, inputMode: "decimal", autocomplete: "off",
+      value: linea.cantidad, inputMode: "decimal", autocomplete: "off", ariaLabel: esKg ? "Kilos" : "Cantidad",
       oninput: (e) => { linea.cantidad = e.target.value; actualizar(); },
       onkeydown: (e) => { if (e.key === "Enter") $("buscar").focus(); },
     });
@@ -247,11 +273,12 @@ function dibujarTicket() {
       crear("div", { className: "linea-titulo" },
         crear("span", { textContent: linea.producto.nombre }),
         crear("button", {
-          type: "button", className: "quitar", textContent: "Quitar",
+          type: "button", className: "quitar", ariaLabel: "Eliminar del ticket", title: "Eliminar del ticket",
           onclick: () => { estado.ticket.splice(estado.ticket.indexOf(linea), 1); dibujarTicket(); $("buscar").focus(); },
-        })),
+        }, iconoBasura())),
       crear("div", { className: "linea-datos" },
-        crear("label", {}, esKg ? "Kilos" : "Cantidad", linea.campoCantidad),
+        esKg ? crear("label", {}, "Kilos", linea.campoCantidad)
+          : crear("div", { className: "grupo" }, "Cantidad", conBotones(linea)),
         crear("label", {}, esKg ? "Precio por kg" : "Precio c/u", linea.campoPrecio),
         linea.textoImporte),
       linea.nota);
@@ -289,6 +316,13 @@ function actualizar() {
 }
 
 $("recibido").oninput = actualizar;
+for (const boton of $("billetes").children) {
+  boton.onclick = () => {
+    // Sin data-billete es "Exacto": el total del momento.
+    $("recibido").value = boton.dataset.billete || (totalTicket() / 100).toFixed(2);
+    actualizar();
+  };
+}
 $("pago-efectivo").onclick = () => { estado.metodo = "efectivo"; actualizar(); };
 $("pago-tarjeta").onclick = () => { estado.metodo = "tarjeta"; actualizar(); };
 
