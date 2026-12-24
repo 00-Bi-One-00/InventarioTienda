@@ -61,7 +61,7 @@ class ApiTest(unittest.TestCase):
         rapidos = self.api.get("/api/productos", params={"rapidos": True}).json()
         self.assertEqual(rapidos[0]["codigo_corto"], "101")
         self.assertTrue(all(p["codigo_corto"] for p in rapidos))
-        for ruta in ("/", "/app.js", "/fiado.js", "/estilos.css",
+        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/estilos.css",
                      "/fuentes/inter-latin-400-normal.woff2"):
             self.assertEqual(self.api.get(ruta).status_code, 200, ruta)
 
@@ -165,6 +165,35 @@ class ApiTest(unittest.TestCase):
         cliente = self.api.get("/api/clientes", headers=sesion).json()[0]
         cuenta = self.api.get(f"/api/clientes/{cliente['id']}", headers=sesion).json()
         self.assertIsNone(cuenta["alta"])
+
+    def test_efectivo_y_corte_de_caja(self):
+        sesion = self.abrir()  # fondo de 500
+        jitomate = [{"producto_id": self.producto("101")["id"], "cantidad": "1"}]
+        self.vender(jitomate, sesion)
+        self.vender(jitomate, metodo="tarjeta")
+        salida = {"tipo": "salida", "monto": "100", "motivo": "Pago a proveedor"}
+        self.assertEqual(self.api.post("/api/efectivo", json=salida, headers=sesion).status_code, 201)
+
+        retiro = {**salida, "motivo": "Retiro del dueño"}
+        for extra in ({}, {"pin_dueno": "0000"}):
+            r = self.api.post("/api/efectivo", json={**retiro, **extra}, headers=sesion)
+            self.assertEqual(r.status_code, 403)
+        r = self.api.post("/api/efectivo", json={**retiro, "pin_dueno": "1111"}, headers=sesion)
+        self.assertEqual(r.json()["salidas"], "200.00")
+        self.assertEqual(r.json()["movimientos"][0]["quien"], "Rosa")
+
+        corte = self.api.get("/api/corte", headers=sesion).json()
+        self.assertEqual(corte["debe_haber"], "328.00")
+        self.assertEqual(corte["total_vendido"], "56.00")
+        cierre = {"turno_id": corte["turno_id"], "contado": "320"}
+        r = self.api.post("/api/caja/cerrar", json=cierre, headers=sesion)
+        self.assertEqual(r.json()["diferencia"], "-8.00")
+        self.assertEqual(self.api.get("/api/caja").json(),
+                         {"abierta": False, "ultimo_contado": "320.00"})
+        self.assertEqual(self.vender(jitomate, sesion).status_code, 409)
+        self.assertEqual(self.api.post("/api/caja/cerrar", json=cierre,
+                                       headers=sesion).status_code, 409)
+        self.assertEqual(len(self.api.get("/api/cortes", headers=sesion).json()), 1)
 
 
 if __name__ == "__main__":

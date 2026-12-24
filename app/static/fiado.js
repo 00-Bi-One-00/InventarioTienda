@@ -93,21 +93,3 @@ $("form-cliente").onsubmit = seguro(async () => {
   $("form-cliente").hidden = true;
   await cargarCuentas();
 });
-
-for (const boton of document.querySelectorAll("[data-ir]")) {
-  boton.onclick = seguro(async () => {
-    if (boton.dataset.ir === "fiado") await mostrarFiado();
-    else await entrarAVender();
-  });
-}
-
-// --- Inicio ---
-
-seguro(async () => {
-  const guardado = sessionStorage.getItem("usuario");
-  if (guardado) {
-    estado.usuario = JSON.parse(guardado);
-    return entrarAVender();
-  }
-  await mostrarAcceso();
-})();

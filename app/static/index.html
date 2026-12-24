@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="estilos.css">
   <script src="app.js" defer></script>
   <script src="fiado.js" defer></script>
+  <script src="caja.js" defer></script>
 </head>
 <body>
   <p id="aviso" role="alert" hidden></p>
@@ -55,6 +56,7 @@
         <div id="denominaciones"></div>
       </div>
       <button id="abrir" class="principal grande">Abrir caja y empezar a vender</button>
+      <p id="ultimo-corte" class="tenue centro" hidden></p>
       <p class="tenue centro">Se pide al primer acceso del día. Este monto es el punto de partida del corte de caja.</p>
     </form>
   </section>
@@ -62,7 +64,7 @@
   <section id="vista-ventas" hidden>
     <header>
       <strong>Control de la tienda</strong>
-      <nav aria-label="Secciones"><button type="button" data-ir="ventas" class="activo" aria-current="page">Ventas</button><button type="button" data-ir="fiado" class="">Fiado</button></nav>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas" class="activo" aria-current="page">Ventas</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="corte">Caja</button></nav>
       <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
     </header>
     <main>
@@ -132,7 +134,7 @@
   <section id="vista-fiado" hidden>
     <header>
       <strong>Control de la tienda</strong>
-      <nav aria-label="Secciones"><button type="button" data-ir="ventas" class="">Ventas</button><button type="button" data-ir="fiado" class="activo" aria-current="page">Fiado</button></nav>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="fiado" class="activo" aria-current="page">Fiado</button><button type="button" data-ir="corte">Caja</button></nav>
       <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
     </header>
     <main class="vertical">
@@ -176,6 +178,106 @@
               <tbody id="movimientos"></tbody>
             </table>
           </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <section id="vista-corte" hidden>
+    <header>
+      <strong>Control de la tienda</strong>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="corte" class="activo" aria-current="page">Caja</button></nav>
+      <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
+    </header>
+    <main class="vertical">
+      <div class="titulo">
+        <div><h1>Corte de caja</h1><p id="turno" class="tenue"></p></div>
+        <div class="fila">
+          <button type="button" class="contorno" data-ir="efectivo">Entrada / salida de efectivo</button>
+          <button type="button" id="ver-cortes">Ver cortes anteriores</button>
+        </div>
+      </div>
+      <div id="cortes" class="tarjeta" hidden>
+        <h2>Cortes anteriores</h2>
+        <table class="numeros">
+          <thead><tr><th scope="col">Cierre</th><th scope="col">Abrió</th><th scope="col">Debía haber</th><th scope="col">Contado</th><th scope="col">Diferencia</th></tr></thead>
+          <tbody id="lista-cortes"></tbody>
+        </table>
+      </div>
+      <div id="cerrado" class="tarjeta" role="status" hidden></div>
+      <div id="corte-actual" class="cuentas">
+        <div class="tarjeta">
+          <h2>1. Cuenta el efectivo de la caja</h2>
+          <div id="conteo-corte"></div>
+          <div class="total contado"><span>Contado</span><strong id="contado">$0.00</strong></div>
+        </div>
+        <div class="resto">
+          <div class="tarjeta">
+            <h2>2. Lo que debería haber</h2>
+            <table>
+              <thead><tr><th scope="col">Concepto</th><th scope="col" class="importe">Importe</th></tr></thead>
+              <tbody id="conceptos"></tbody>
+              <tfoot><tr><th scope="row">Debe haber en caja</th><td class="importe" id="debe-haber"></td></tr></tfoot>
+            </table>
+            <div id="diferencia">
+              <div><strong id="dif-titulo"></strong><span id="dif-pista"></span></div>
+              <strong id="dif-monto"></strong>
+            </div>
+            <label for="nota-corte">Nota para el dueño (opcional)</label>
+            <input id="nota-corte" maxlength="200" autocomplete="off">
+          </div>
+          <div id="resumenes"></div>
+          <div class="tarjeta">
+            <h2>Ventas por quién cobró</h2>
+            <table class="numeros">
+              <thead><tr><th scope="col">Vendedor</th><th scope="col">Tickets</th><th scope="col">Efectivo</th><th scope="col">Tarjeta</th><th scope="col">Fiado</th></tr></thead>
+              <tbody id="cajeros"></tbody>
+            </table>
+          </div>
+          <div class="derecha"><button type="button" id="cerrar-turno" class="principal grande">Cerrar turno</button></div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <section id="vista-efectivo" hidden>
+    <header>
+      <strong>Control de la tienda</strong>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="corte" class="activo" aria-current="page">Caja</button></nav>
+      <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
+    </header>
+    <main class="vertical">
+      <div>
+        <button type="button" class="enlace" data-ir="corte">← Volver al corte de caja</button>
+        <h1>Entradas y salidas de efectivo</h1>
+        <p class="tenue">Todo dinero que entra o sale de la caja sin ser una venta. Así el corte siempre cuadra.</p>
+      </div>
+      <div class="cuentas">
+        <form id="form-efectivo" class="tarjeta">
+          <div id="tipos" role="group" aria-label="Tipo de movimiento">
+            <button type="button" data-tipo="salida">Sale dinero</button>
+            <button type="button" data-tipo="entrada">Entra dinero</button>
+          </div>
+          <label for="monto">¿Cuánto?</label>
+          <div class="dinero"><span>$</span><input id="monto" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+          <span class="etiqueta">¿Para qué?</span>
+          <div id="motivos"></div>
+          <label for="nota" class="tenue">Nota (opcional)</label>
+          <input id="nota" maxlength="120" autocomplete="off" placeholder="Ej. Repartidor de refrescos, factura 5521">
+          <div id="zona-pin" hidden>
+            <label for="pin-dueno">PIN del dueño</label>
+            <input id="pin-dueno" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+          </div>
+          <button id="registrar" class="grande">Registrar</button>
+          <span class="tenue">Queda registrado con el nombre de quien lo hizo. Los retiros del dueño piden su PIN.</span>
+        </form>
+        <div class="tarjeta resto">
+          <div class="titulo"><h2>Movimientos del turno</h2><span>Entradas <strong id="suma-entradas" class="positivo"></strong> · Salidas <strong id="suma-salidas" class="negativo"></strong></span></div>
+          <table>
+            <thead><tr><th scope="col">Hora</th><th scope="col">Concepto</th><th scope="col">Quién</th><th scope="col" class="importe">Importe</th></tr></thead>
+            <tbody id="lista-efectivo"></tbody>
+          </table>
+          <span class="tenue">Estos montos aparecen en el corte de caja.</span>
         </div>
       </div>
     </main>

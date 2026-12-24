@@ -6,10 +6,11 @@ from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 
+from . import caja as cortes
 from . import db, espera, fiado, ventas
 from .conversiones import a_centavos, cantidad, pesos
-from .esquemas import (Abono, AperturaCaja, ClienteNuevo, PinEntrada, TicketEnEspera,
-                       VentaNueva)
+from .esquemas import (Abono, AperturaCaja, CierreCaja, ClienteNuevo, MovimientoEfectivo,
+                       PinEntrada, TicketEnEspera, VentaNueva)
 from .seguridad import Sesiones
 
 PANTALLAS = Path(__file__).resolve().parent / "static"
@@ -49,7 +50,9 @@ def crear_app(ruta_bd=db.RUTA_BD):
     def datos_caja(con):
         turno = ventas.caja_abierta(con)
         if turno is None:
-            return {"abierta": False}
+            ultimo = con.execute("""SELECT contado FROM turnos WHERE cerrado_en IS NOT NULL
+                                    ORDER BY id DESC LIMIT 1""").fetchone()
+            return {"abierta": False, **({"ultimo_contado": pesos(ultimo[0])} if ultimo else {})}
         abrio = con.execute("SELECT nombre FROM usuarios WHERE id = ?",
                             (turno["usuario_id"],)).fetchone()[0]
         return {"abierta": True, "turno_id": turno["id"], "abrio": abrio,
@@ -150,6 +153,45 @@ def crear_app(ruta_bd=db.RUTA_BD):
         if fila is None:
             raise HTTPException(404, "No existe ese producto")
         return ficha(con, fila)
+
+    @app.get("/api/corte")
+    def ver_corte(usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return cortes.corte(con)
+
+    @app.get("/api/cortes")
+    def cortes_anteriores(usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return cortes.anteriores(con)
+
+    @app.post("/api/caja/cerrar")
+    def cerrar_caja(datos: CierreCaja, usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return cortes.cerrar(con, datos)
+
+    @app.get("/api/efectivo")
+    def ver_efectivo(usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return cortes.movimientos(con)
+
+    @app.post("/api/efectivo", status_code=201)
+    def mover_efectivo(datos: MovimientoEfectivo, usuario=Depends(usuario_requerido),
+                       con=Depends(conexion)):
+        if datos.motivo == "Retiro del dueño" and usuario["rol"] != "dueno":
+            revisar_pin_dueno(con, datos.pin_dueno)
+        return cortes.mover(con, datos, usuario)
+
+    def revisar_pin_dueno(con, pin):
+        if pin is None:
+            raise HTTPException(403, "Un retiro del dueño necesita su PIN")
+        duenos = con.execute("SELECT id FROM usuarios WHERE rol = 'dueno' AND activo = 1").fetchall()
+        for dueno in duenos:
+            try:
+                token, _ = sesiones.entrar(con, dueno["id"], pin)
+            except HTTPException as error:
+                if error.status_code != 401:
+                    raise
+                continue
+            sesiones.salir(token)
+            return
+        # 403 y no 401: quien está atendiendo sigue con su sesión.
+        raise HTTPException(403, "El PIN del dueño no es correcto")
 
     # Las pantallas. Va al final para no tapar las rutas /api.
     app.mount("/", StaticFiles(directory=PANTALLAS, html=True), name="pantallas")

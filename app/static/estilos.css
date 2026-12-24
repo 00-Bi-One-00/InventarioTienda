@@ -167,8 +167,47 @@ div.zona#zona-tarjeta { display: block; color: #3f3c36; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { padding: 10px 12px; border-bottom: 1px solid #eeebe4; text-align: left; }
 thead th { background: #f7f6f2; font-size: 13px; color: #3f3c36; }
-th:nth-child(n+3), td:nth-child(n+3) { text-align: right; }
+#vista-fiado th:nth-child(n+3), #vista-fiado td:nth-child(n+3), .importe, .numeros th:nth-child(n+2), .numeros td:nth-child(n+2) { text-align: right; }
 tbody th { font-weight: 500; }
 #aviso { position: fixed; z-index: 1; left: 50%; bottom: 16px; transform: translateX(-50%); margin: 0; width: max-content; max-width: 90vw; background: #b42318; color: #fff; padding: 12px 18px; border-radius: 10px; font-weight: 600; }
 .titulo-ticket h2, #poner-espera { white-space: nowrap; }
 .titulo-ticket { flex-wrap: wrap; }
+
+/* Caja */
+.resto { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.cuentas > .resto.tarjeta { flex: 999 1 520px; gap: 12px; }
+button.contorno { border-color: #17663f; color: #17663f; font-weight: 600; }
+.positivo { color: #17663f; }
+tfoot th, tfoot td { border-top: 2px solid #1d1c1a; border-bottom: 0; font-weight: 700; }
+#conteo-corte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#conteo-corte label { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid #e3e0d8; border-radius: 10px; }
+#conteo-corte span { flex: 1; }
+#conteo-corte input { width: 52px; height: 38px; padding: 0; text-align: center; border-radius: 8px; font-weight: 600; }
+.contado { border-top: 2px solid #1d1c1a; padding-top: 10px; font-size: 16px; }
+.contado strong { font-size: 26px; }
+#diferencia { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; }
+#diferencia div { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+#diferencia div strong { font-size: 18px; }
+#diferencia > strong { font-size: 30px; }
+#diferencia.cuadra { background: #e4f1e8; color: #0f4a2d; }
+#diferencia.sobra { background: #e8f0fb; color: #1e4e8c; }
+#diferencia.falta-dinero { background: #fdecea; color: #b42318; }
+#resumenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+#resumenes .tarjeta { gap: 4px; padding: 14px; }
+#resumenes strong { font-size: 22px; }
+.derecha { display: flex; justify-content: flex-end; }
+.derecha button { padding: 0 22px; font-size: 16px; min-height: 52px; }
+#cerrado { background: #e4f1e8; color: #0f4a2d; align-items: flex-start; }
+#form-efectivo { flex: 1 1 420px; min-width: 0; border: 2px solid #17663f; gap: 10px; padding: 18px; }
+#tipos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#tipos button { min-height: 52px; font-size: 16px; font-weight: 700; }
+#tipos button.salida { background: #b42318; border-color: #b42318; color: #fff; }
+#tipos button.entrada { background: #17663f; border-color: #17663f; color: #fff; }
+.etiqueta { font-size: 14px; font-weight: 700; }
+#motivos { display: flex; flex-wrap: wrap; gap: 6px; }
+#motivos button { min-height: 40px; padding: 0 12px; border-radius: 999px; font-size: 14px; }
+#zona-pin { display: flex; flex-direction: column; gap: 4px; }
+#registrar { border: 0; color: #fff; background: #b42318; font-size: 17px; }
+#registrar.entrada { background: #17663f; }
+#corte-actual > .tarjeta { flex-basis: 400px; }
+#conteo-corte span { white-space: nowrap; font-size: 14px; }

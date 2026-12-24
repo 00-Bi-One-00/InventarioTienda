@@ -1,7 +1,7 @@
 # Inventario y ventas para tienda de abarrotes
 
 Aplicación web local (FastAPI + SQLite). Ya tiene la base de datos, el catálogo de
-prueba, la API y la pantalla de acceso, apertura de caja, ventas (efectivo, tarjeta y fiado), ventas en espera y cuentas de fiado.
+prueba, la API y la pantalla de acceso, apertura de caja, ventas (efectivo, tarjeta y fiado), ventas en espera, cuentas de fiado, entradas y salidas de efectivo y corte de caja.
 
 ## Preparar en Debian (Python 3.13)
 

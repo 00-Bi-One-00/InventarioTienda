@@ -45,3 +45,18 @@ class ClienteNuevo(Entrada):
 class Abono(Entrada):
     monto: Decimal = Field(gt=0, le=1_000_000, decimal_places=2)
     metodo: Literal["efectivo", "tarjeta"]
+
+
+class MovimientoEfectivo(Entrada):
+    tipo: Literal["entrada", "salida"]
+    monto: Decimal = Field(gt=0, le=1_000_000, decimal_places=2)
+    motivo: str = Field(max_length=40)
+    nota: str = Field(default="", max_length=120)
+    # Solo para "Retiro del dueño" cuando lo registra alguien más.
+    pin_dueno: str | None = Field(default=None, pattern=r"^\d{4}$")
+
+
+class CierreCaja(Entrada):
+    turno_id: int
+    contado: Decimal = Field(ge=0, le=10_000_000, decimal_places=2)
+    nota: str = Field(default="", max_length=200)

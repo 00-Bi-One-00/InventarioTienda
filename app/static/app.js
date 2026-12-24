@@ -67,7 +67,7 @@ const seguro = (accion) => async (evento) => {
 
 function mostrar(vista) {
   $("aviso").hidden = true;
-  for (const id of ["vista-acceso", "vista-caja", "vista-ventas", "vista-fiado"]) $(id).hidden = id !== vista;
+  for (const id of ["vista-acceso", "vista-caja", "vista-ventas", "vista-fiado", "vista-corte", "vista-efectivo"]) $(id).hidden = id !== vista;
 }
 
 // --- Acceso y caja ---
@@ -134,6 +134,8 @@ async function entrarAVender() {
     const ahora = new Date().toLocaleString("es-MX", { weekday: "long", day: "2-digit", month: "2-digit",
       year: "numeric", hour: "numeric", minute: "2-digit" });
     $("caja-fecha").textContent = ahora[0].toUpperCase() + ahora.slice(1) + " · Atiende: " + estado.usuario.nombre;
+    $("ultimo-corte").hidden = !caja.ultimo_contado;
+    $("ultimo-corte").textContent = `El último corte contó $${caja.ultimo_contado} en la caja.`;
     mostrar("vista-caja");
     $("fondo").focus();
     return;
