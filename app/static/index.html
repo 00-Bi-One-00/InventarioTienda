@@ -200,31 +200,35 @@
       <div id="cortes" class="tarjeta" hidden>
         <h2>Cortes anteriores</h2>
         <table class="numeros">
-          <thead><tr><th scope="col">Cierre</th><th scope="col">Abrió</th><th scope="col">Debía haber</th><th scope="col">Contado</th><th scope="col">Diferencia</th></tr></thead>
+          <thead><tr><th scope="col">Cierre</th><th scope="col">Abrió</th><th scope="col">Debía haber</th><th scope="col">Había</th><th scope="col">Diferencia</th></tr></thead>
           <tbody id="lista-cortes"></tbody>
         </table>
       </div>
       <div id="cerrado" class="tarjeta" role="status" hidden></div>
       <div id="corte-actual" class="cuentas">
         <div class="tarjeta">
-          <h2>1. Cuenta el efectivo de la caja</h2>
-          <div id="conteo-corte"></div>
-          <div class="total contado"><span>Contado</span><strong id="contado">$0.00</strong></div>
+          <h2>Efectivo en la caja</h2>
+          <p>Con el fondo inicial, las ventas y los movimientos, el sistema calcula que hay:</p>
+          <strong id="calculado"></strong>
+          <button type="button" id="si-cuadra" class="principal grande"></button>
+          <label for="contado">Si hay otra cantidad, escríbela</label>
+          <div class="dinero"><span>$</span><input id="contado" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+          <div id="diferencia" hidden>
+            <div><strong id="dif-titulo"></strong><span id="dif-pista"></span></div>
+            <strong id="dif-monto"></strong>
+          </div>
+          <label for="nota-corte">Nota para el dueño (opcional)</label>
+          <input id="nota-corte" maxlength="200" autocomplete="off">
+          <button type="button" id="cerrar-turno" class="principal grande">Cerrar turno</button>
         </div>
         <div class="resto">
           <div class="tarjeta">
-            <h2>2. Lo que debería haber</h2>
+            <h2>De dónde sale esa cantidad</h2>
             <table>
               <thead><tr><th scope="col">Concepto</th><th scope="col" class="importe">Importe</th></tr></thead>
               <tbody id="conceptos"></tbody>
               <tfoot><tr><th scope="row">Debe haber en caja</th><td class="importe" id="debe-haber"></td></tr></tfoot>
             </table>
-            <div id="diferencia">
-              <div><strong id="dif-titulo"></strong><span id="dif-pista"></span></div>
-              <strong id="dif-monto"></strong>
-            </div>
-            <label for="nota-corte">Nota para el dueño (opcional)</label>
-            <input id="nota-corte" maxlength="200" autocomplete="off">
           </div>
           <div id="resumenes"></div>
           <div class="tarjeta">
@@ -234,7 +238,6 @@
               <tbody id="cajeros"></tbody>
             </table>
           </div>
-          <div class="derecha"><button type="button" id="cerrar-turno" class="principal grande">Cerrar turno</button></div>
         </div>
       </div>
     </main>

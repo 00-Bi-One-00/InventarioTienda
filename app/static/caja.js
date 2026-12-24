@@ -15,35 +15,30 @@ const celda = (texto, clase = "") => crear("td", { textContent: texto, className
 
 // --- Corte ---
 
-$("conteo-corte").replaceChildren(...[500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5].map((valor) => {
-  const nombre = valor >= 20 ? "Billete $" + valor : valor >= 1 ? "Moneda $" + valor : "Moneda 50¢";
-  const campo = crear("input", { inputMode: "numeric", autocomplete: "off", placeholder: "0", oninput: () => compararCaja() });
-  campo.dataset.valor = valor;
-  return crear("label", {}, crear("span", { textContent: nombre }), campo);
-}));
-
-function contado() {
-  let centavos = 0;
-  for (const campo of $("conteo-corte").querySelectorAll("input")) {
-    centavos += (parseInt(campo.value, 10) || 0) * Math.round(campo.dataset.valor * 100);
-  }
-  return centavos;
-}
+// Lo que se confirma o escribe que hay en la caja; NaN mientras no se haga.
+const contado = () => aCentavos($("contado").value);
 
 function compararCaja() {
-  // Cualquier cambio en el conteo pide confirmar de nuevo el cierre.
+  // Cualquier cambio en la cantidad pide confirmar de nuevo el cierre.
   caja.confirmando = false;
   $("cerrar-turno").textContent = "Cerrar turno";
   const hay = contado();
-  $("contado").textContent = pesos(hay);
-  if (!caja.corte) return;
+  const falta = Number.isNaN(hay) || !caja.corte;
+  $("diferencia").hidden = $("cerrar-turno").disabled = falta;
+  if (falta) return;
   const diferencia = hay - centavosDe(caja.corte.debe_haber);
   $("diferencia").className = diferencia === 0 ? "cuadra" : diferencia > 0 ? "sobra" : "falta-dinero";
   $("dif-titulo").textContent = diferencia === 0 ? "La caja cuadra" : diferencia > 0 ? "Sobra dinero" : "Falta dinero";
-  $("dif-pista").textContent = diferencia === 0 ? "Contado y esperado son iguales."
-    : "Vuelve a contar. Si sigue igual, escribe una nota para el dueño.";
+  $("dif-pista").textContent = diferencia === 0 ? "Coincide con lo calculado."
+    : "Revisa la cantidad. Si es correcta, escribe una nota para el dueño.";
   $("dif-monto").textContent = (diferencia > 0 ? "+" : "") + conSigno(diferencia);
 }
+
+$("contado").oninput = compararCaja;
+$("si-cuadra").onclick = () => {
+  $("contado").value = caja.corte.debe_haber;
+  compararCaja();
+};
 
 async function mostrarCorte() {
   if (!estado.usuario) throw new Error("Para ver la caja entra con tu PIN.");
@@ -61,7 +56,12 @@ async function mostrarCorte() {
   $("conceptos").replaceChildren(...filas.map(([concepto, monto, signo]) => crear("tr", {},
     crear("th", { scope: "row", textContent: concepto }),
     celda(conSigno(signo * centavosDe(monto)), "importe" + (signo < 0 ? " negativo" : "")))));
-  $("debe-haber").textContent = conSigno(centavosDe(c.debe_haber));
+  const debe = centavosDe(c.debe_haber);
+  $("debe-haber").textContent = $("calculado").textContent = conSigno(debe);
+  $("si-cuadra").textContent = "Sí, hay " + pesos(debe);
+  // Si salió más de lo que había, no se puede confirmar una cantidad negativa.
+  $("si-cuadra").hidden = debe < 0;
+  $("contado").value = "";
   const resumen = (titulo, total, pie) => crear("div", { className: "tarjeta" },
     crear("span", { className: "tenue", textContent: titulo }),
     crear("strong", { textContent: "$" + total }), crear("span", { className: "tenue", textContent: pie }));
@@ -78,16 +78,11 @@ async function mostrarCorte() {
   compararCaja();
 }
 
-function limpiarConteo() {
-  for (const campo of $("conteo-corte").querySelectorAll("input")) campo.value = "";
-  $("nota-corte").value = "";
-}
-
 // Dos toques: un turno cerrado no se puede volver a abrir.
 $("cerrar-turno").onclick = seguro(async () => {
   if (!caja.confirmando) {
     caja.confirmando = true;
-    $("cerrar-turno").textContent = `Confirmar cierre con ${pesos(contado())} contados`;
+    $("cerrar-turno").textContent = `Confirmar cierre con ${pesos(contado())} en la caja`;
     return;
   }
   if (estado.enviando) return;
@@ -98,12 +93,12 @@ $("cerrar-turno").onclick = seguro(async () => {
     const diferencia = centavosDe(r.diferencia);
     $("cerrado").replaceChildren(
       crear("strong", { textContent: "Turno cerrado" }),
-      crear("span", { textContent: `Debía haber $${r.esperado}, se contaron $${r.contado}. `
+      crear("span", { textContent: `Debía haber $${r.esperado}, había $${r.contado}. `
         + (diferencia ? `${diferencia > 0 ? "Sobraron" : "Faltaron"} ${pesos(Math.abs(diferencia))}.` : "La caja cuadró.") }),
       crear("button", { type: "button", className: "principal", textContent: "Abrir un turno nuevo", onclick: seguro(entrarAVender) }));
     $("cerrado").hidden = false;
     $("corte-actual").hidden = true;
-    limpiarConteo();
+    $("nota-corte").value = "";
   } finally {
     estado.enviando = false;
   }

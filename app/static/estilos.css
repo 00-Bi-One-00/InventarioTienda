@@ -179,12 +179,7 @@ tbody th { font-weight: 500; }
 button.contorno { border-color: #17663f; color: #17663f; font-weight: 600; }
 .positivo { color: #17663f; }
 tfoot th, tfoot td { border-top: 2px solid #1d1c1a; border-bottom: 0; font-weight: 700; }
-#conteo-corte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-#conteo-corte label { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid #e3e0d8; border-radius: 10px; }
-#conteo-corte span { flex: 1; }
-#conteo-corte input { width: 52px; height: 38px; padding: 0; text-align: center; border-radius: 8px; font-weight: 600; }
-.contado { border-top: 2px solid #1d1c1a; padding-top: 10px; font-size: 16px; }
-.contado strong { font-size: 26px; }
+#calculado { font-size: 40px; text-align: center; }
 #diferencia { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; }
 #diferencia div { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
 #diferencia div strong { font-size: 18px; }
@@ -195,8 +190,6 @@ tfoot th, tfoot td { border-top: 2px solid #1d1c1a; border-bottom: 0; font-weigh
 #resumenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 #resumenes .tarjeta { gap: 4px; padding: 14px; }
 #resumenes strong { font-size: 22px; }
-.derecha { display: flex; justify-content: flex-end; }
-.derecha button { padding: 0 22px; font-size: 16px; min-height: 52px; }
 #cerrado { background: #e4f1e8; color: #0f4a2d; align-items: flex-start; }
 #form-efectivo { flex: 1 1 420px; min-width: 0; border: 2px solid #17663f; gap: 10px; padding: 18px; }
 #tipos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -210,4 +203,3 @@ tfoot th, tfoot td { border-top: 2px solid #1d1c1a; border-bottom: 0; font-weigh
 #registrar { border: 0; color: #fff; background: #b42318; font-size: 17px; }
 #registrar.entrada { background: #17663f; }
 #corte-actual > .tarjeta { flex-basis: 400px; }
-#conteo-corte span { white-space: nowrap; font-size: 14px; }
