@@ -69,7 +69,7 @@ function mostrar(vista) {
   $("aviso").hidden = true;
   for (const id of ["vista-acceso", "vista-caja", "vista-ventas", "vista-fiado", "vista-corte", "vista-efectivo",
     "vista-entradas", "vista-inventario", "vista-precios", "vista-producto",
-    "vista-devoluciones"]) $(id).hidden = id !== vista;
+    "vista-devoluciones", "vista-dashboard"]) $(id).hidden = id !== vista;
 }
 
 // --- Acceso y caja ---

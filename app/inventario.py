@@ -36,13 +36,27 @@ def categorias(con):
     return [fila[0] for fila in con.execute("SELECT nombre FROM categorias ORDER BY nombre")]
 
 
+def vendidos(con):
+    """Milésimas vendidas por producto en los últimos 7 días, sin lo devuelto."""
+    desde = "datetime('now', 'localtime', 'start of day', '-6 days')"
+    total = dict(con.execute(
+        f"""SELECT l.producto_id, SUM(l.cantidad) FROM venta_lineas l
+            JOIN ventas v ON v.id = l.venta_id
+            WHERE v.estado = 'pagada' AND v.fecha >= {desde}
+            GROUP BY l.producto_id"""))
+    for producto_id, devuelto in con.execute(
+            f"""SELECT l.producto_id, SUM(d.cantidad) FROM devolucion_lineas d
+                JOIN venta_lineas l ON l.id = d.venta_linea_id
+                JOIN ventas v ON v.id = l.venta_id
+                WHERE v.estado = 'pagada' AND v.fecha >= {desde}
+                GROUP BY l.producto_id"""):
+        total[producto_id] -= devuelto
+    return total
+
+
 def lista(con):
     """Los productos, de lo más urgente a lo que sobra."""
-    vendidos = dict(con.execute(
-        """SELECT l.producto_id, SUM(l.cantidad) FROM venta_lineas l
-           JOIN ventas v ON v.id = l.venta_id
-           WHERE v.estado = 'pagada' AND v.fecha >= datetime('now', 'localtime', '-7 days')
-           GROUP BY l.producto_id"""))
+    semana = vendidos(con)
     filas = con.execute(
         """SELECT i.*, p.codigo_barras, p.codigo_corto, p.costo, p.precio_cambiante
            FROM v_inventario i JOIN productos p ON p.id = i.id
@@ -53,7 +67,7 @@ def lista(con):
         "codigo_barras": f["codigo_barras"], "codigo_corto": f["codigo_corto"],
         "precio": pesos(f["precio"]), "costo": pesos(f["costo"]),
         "existencia": cantidad(f["existencia"]), "minimo": cantidad(f["minimo"]),
-        "estado": f["estado"], "vendidos": cantidad(vendidos.get(f["id"], 0)),
+        "estado": f["estado"], "vendidos": cantidad(semana.get(f["id"], 0)),
         "precio_cambiante": bool(f["precio_cambiante"]),
     } for f in filas]
 

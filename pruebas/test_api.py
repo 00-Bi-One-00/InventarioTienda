@@ -61,7 +61,7 @@ class ApiTest(unittest.TestCase):
         rapidos = self.api.get("/api/productos", params={"rapidos": True}).json()
         self.assertEqual(rapidos[0]["codigo_corto"], "101")
         self.assertTrue(all(p["codigo_corto"] for p in rapidos))
-        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js", "/devoluciones.js",
+        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js", "/devoluciones.js", "/dashboard.js",
                      "/estilos.css",
                      "/fuentes/inter-latin-400-normal.woff2"):
             self.assertEqual(self.api.get(ruta).status_code, 200, ruta)
@@ -274,6 +274,28 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(corte["debe_haber"], "500.00")
         self.assertEqual(self.api.post(ruta, json={"pin_dueno": "1111"},
                                        headers=sesion).status_code, 409)
+
+    def test_resumen_de_la_semana(self):
+        self.assertEqual(self.api.get("/api/resumen", headers=self.abrir()).status_code, 403)
+        dueno = self.entrar(1, "1111")
+        antes = self.api.get("/api/resumen", headers=dueno).json()
+        jabon = self.producto("Jabón de barra")
+        venta = self.vender([{"producto_id": jabon["id"], "cantidad": "2"}], dueno).json()
+        linea = self.api.get(f"/api/tickets/{venta['id']}", headers=dueno).json()["lineas"][0]
+        self.api.post("/api/devoluciones", headers=dueno, json={
+            "venta_id": venta["id"], "motivo": "Otro", "lineas": [
+                {"venta_linea_id": linea["venta_linea_id"], "cantidad": "1", "destino": "anaquel"}]})
+
+        r = self.api.get("/api/resumen", headers=dueno).json()
+        self.assertEqual((r["tickets"], r["total"], r["cambio"]), (1, "28.00", None))
+        self.assertEqual(r["mas_vendidos"][0], {"nombre": "Jabón de barra 400 g",
+                                                "unidad": "pieza", "cantidad": "1"})
+        self.assertEqual(len(r["compras"]), len(antes["compras"]))
+        fila = next(f for f in r["compras"] if f["nombre"] == "Jabón de barra 400 g")
+        # Hay 1, el mínimo es 8 y se vendió 1: faltan 8, menos que la caja chica.
+        self.assertEqual((fila["comprar"], fila["costo"]), ("1 × caja chica (20)", "430.00"))
+        self.assertEqual(r["compras"][0]["urgencia"], "Urgente")
+        self.assertIn("Jabón de barra 400 g: quedan 1", r["mensaje"])
 
 
 if __name__ == "__main__":

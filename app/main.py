@@ -7,7 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 
 from . import caja as cortes
-from . import db, devoluciones, espera, fiado, inventario, ventas
+from . import db, devoluciones, espera, fiado, inventario, resumen, ventas
 from .conversiones import a_centavos, cantidad, pesos
 from .esquemas import (Abono, Ajuste, AperturaCaja, CambiosPrecio, Cancelacion, CierreCaja,
                        ClienteNuevo, Devolucion,
@@ -62,7 +62,7 @@ def crear_app(ruta_bd=db.RUTA_BD):
 
     def dueno_requerido(usuario=Depends(usuario_requerido)):
         if usuario["rol"] != "dueno":
-            raise HTTPException(403, "Solo el dueño puede hacer este cambio")
+            raise HTTPException(403, "Solo el dueño puede entrar aquí o hacer este cambio")
         return usuario
 
     @app.get("/api/usuarios")
@@ -264,6 +264,10 @@ def crear_app(ruta_bd=db.RUTA_BD):
         if usuario["rol"] != "dueno":
             revisar_pin_dueno(con, datos.pin_dueno)
         return devoluciones.cancelar(con, venta_id, usuario)
+
+    @app.get("/api/resumen")
+    def ver_resumen(usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        return resumen.semana(con)
 
     # Las pantallas. Va al final para no tapar las rutas /api.
     app.mount("/", StaticFiles(directory=PANTALLAS, html=True), name="pantallas")
