@@ -2,10 +2,23 @@
 import hashlib
 import os
 import sqlite3
+import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-RUTA_BD = RAIZ / "datos" / "tienda.db"
+
+
+def _carpeta_datos():
+    """Instalado en Windows, los datos van aparte del programa, para que
+    actualizar o desinstalar no los toque."""
+    if os.environ.get("TIENDA_DATOS"):
+        return Path(os.environ["TIENDA_DATOS"])
+    if getattr(sys, "frozen", False):
+        return Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "TiendaInventario"
+    return RAIZ / "datos"
+
+
+RUTA_BD = _carpeta_datos() / "tienda.db"
 RUTA_ESQUEMA = Path(__file__).resolve().parent / "schema.sql"
 
 

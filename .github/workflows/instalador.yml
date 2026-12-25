@@ -1,0 +1,48 @@
+name: Instalador de Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [instalador]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt -r requirements-dev.txt pyinstaller==6.22.3
+      - name: Pruebas en Windows
+        run: python -m unittest
+      - name: Empaquetar el programa
+        run: >
+          pyinstaller --noconfirm --name ControlTienda --collect-submodules uvicorn
+          --add-data "app/static;app/static" --add-data "app/schema.sql;app"
+          --add-data "datos/catalogo_prueba.csv;datos" tienda.py
+      - name: Probar el programa empaquetado
+        run: ./instalador/probar.ps1 -Programa dist/ControlTienda/ControlTienda.exe
+      - name: Armar el instalador
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" | Select-Object -First 1
+          }
+          & $iscc instalador\tienda.iss
+          if ($LASTEXITCODE -ne 0) { throw "Falló Inno Setup" }
+      - name: Instalar y probar lo instalado
+        run: |
+          Start-Process dist\Instalar-ControlTienda.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
+          ./instalador/probar.ps1 -Programa "$env:LOCALAPPDATA\Programs\ControlTienda\ControlTienda.exe"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Instalar-ControlTienda
+          path: dist/Instalar-ControlTienda.exe
+          if-no-files-found: error

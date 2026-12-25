@@ -35,6 +35,13 @@ Con el programa en marcha, abre http://127.0.0.1:8000/docs. Orden para probar:
 
 Sin token, la venta queda como "Venta rápida" (no permite precio especial).
 
+## Instalador para Windows
+
+GitHub arma el instalador (pestaña Actions, flujo "Instalador de Windows"); el
+archivo `Instalar-ControlTienda.exe` queda en los artefactos de la ejecución.
+El programa instalado guarda la base de datos en
+`%LOCALAPPDATA%\TiendaInventario`; desinstalar o actualizar no la borra.
+
 ## Contenido
 
 - `app/schema.sql`: tablas y reglas.
