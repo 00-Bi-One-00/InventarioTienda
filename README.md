@@ -3,7 +3,8 @@
 Aplicación web local (FastAPI + SQLite). Ya tiene la base de datos, el catálogo de
 prueba, la API y la pantalla de acceso, apertura de caja, ventas (efectivo, tarjeta y fiado), ventas en espera, cuentas de fiado, entradas y salidas de efectivo, corte de caja,
 entradas de mercancía, inventario, edición de precios, registro de productos, devoluciones y cancelaciones,
-y el resumen de la semana con la lista de compras (solo el dueño).
+y el resumen de la semana con la lista de compras (solo el dueño), que también se
+envía por Telegram.
 
 ## Preparar en Debian (Python 3.13)
 
@@ -41,6 +42,8 @@ Sin token, la venta queda como "Venta rápida" (no permite precio especial).
 - `app/main.py`: rutas de la API.
 - `app/static/`: pantallas (HTML, CSS, JavaScript y la fuente Inter).
 - `app/ventas.py`: reglas de venta.
+- `app/resumen.py`: resumen semanal y lista de compras.
+- `app/telegram.py`: envío de la lista por Telegram.
 - `app/seguridad.py`: PIN y sesiones.
 - `app/cargar_datos.py`: carga el catálogo y los usuarios de prueba.
 - `datos/catalogo_prueba.csv`: productos con precios inventados; se puede abrir en LibreOffice.
@@ -50,4 +53,6 @@ Sin token, la venta queda como "Venta rápida" (no permite precio especial).
 - El dinero se guarda en centavos y las cantidades en milésimas (1.250 kg = 1250).
 - La existencia cambia solo al registrar un movimiento; los movimientos no se borran.
 - La base de datos (`*.db`) no se sube a Git.
+- La clave del bot de Telegram se guarda en la base de datos; se escribe en
+  la pantalla Ajustes y nunca se sube a Git.
 - Los PIN de prueba se cambian antes de instalar en la tienda.

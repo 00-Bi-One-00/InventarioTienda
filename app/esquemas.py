@@ -130,3 +130,11 @@ class Devolucion(Entrada):
 class Cancelacion(Entrada):
     # No hace falta si quien atiende es el dueño.
     pin_dueno: str | None = Field(default=None, pattern=r"^\d{4}$")
+
+
+class TelegramClave(Entrada):
+    clave: str = Field(max_length=200)
+
+
+class TelegramChat(Entrada):
+    chat_id: int

@@ -1,5 +1,8 @@
 """API del sistema.  Arrancar con:  uvicorn app.main:app --reload"""
+import asyncio
+import logging
 import sqlite3
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Response
@@ -7,12 +10,12 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 
 from . import caja as cortes
-from . import db, devoluciones, espera, fiado, inventario, resumen, ventas
+from . import db, devoluciones, espera, fiado, inventario, resumen, telegram, ventas
 from .conversiones import a_centavos, cantidad, pesos
 from .esquemas import (Abono, Ajuste, AperturaCaja, CambiosPrecio, Cancelacion, CierreCaja,
                        ClienteNuevo, Devolucion,
                        EntradaMercancia, MovimientoEfectivo, PinEntrada, ProductoDatos,
-                       TicketEnEspera, VentaNueva)
+                       TicketEnEspera, TelegramChat, TelegramClave, VentaNueva)
 from .seguridad import Sesiones
 
 PANTALLAS = Path(__file__).resolve().parent / "static"
@@ -20,7 +23,22 @@ bearer = HTTPBearer(auto_error=False, description="Token que entrega POST /api/s
 
 
 def crear_app(ruta_bd=db.RUTA_BD):
-    app = FastAPI(title="Inventario y ventas")
+    async def aviso_semanal():
+        # Cada minuto se revisa si toca enviar la lista del viernes.
+        while True:
+            try:
+                await asyncio.to_thread(telegram.revisar, Path(ruta_bd))
+            except Exception:
+                logging.getLogger("uvicorn.error").exception("Falló el aviso semanal")
+            await asyncio.sleep(60)
+
+    @asynccontextmanager
+    async def ciclo(_app):
+        tarea = asyncio.create_task(aviso_semanal())
+        yield
+        tarea.cancel()
+
+    app = FastAPI(title="Inventario y ventas", lifespan=ciclo)
     sesiones = Sesiones()
 
     if Path(ruta_bd).exists():
@@ -268,6 +286,33 @@ def crear_app(ruta_bd=db.RUTA_BD):
     @app.get("/api/resumen")
     def ver_resumen(usuario=Depends(dueno_requerido), con=Depends(conexion)):
         return resumen.semana(con)
+
+    @app.get("/api/telegram")
+    def ver_telegram(usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        return telegram.estado(con)
+
+    @app.put("/api/telegram/clave")
+    def clave_telegram(datos: TelegramClave, usuario=Depends(dueno_requerido),
+                       con=Depends(conexion)):
+        return telegram.guardar_clave(con, datos.clave)
+
+    @app.get("/api/telegram/chats")
+    def chats_telegram(usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        return telegram.chats(con)
+
+    @app.put("/api/telegram/chat")
+    def chat_telegram(datos: TelegramChat, usuario=Depends(dueno_requerido),
+                      con=Depends(conexion)):
+        return telegram.elegir_chat(con, datos.chat_id)
+
+    @app.post("/api/telegram/enviar")
+    def enviar_telegram(usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        return telegram.enviar(con)
+
+    @app.delete("/api/telegram", status_code=204)
+    def quitar_telegram(usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        telegram.olvidar(con)
+        return Response(status_code=204)
 
     # Las pantallas. Va al final para no tapar las rutas /api.
     app.mount("/", StaticFiles(directory=PANTALLAS, html=True), name="pantallas")

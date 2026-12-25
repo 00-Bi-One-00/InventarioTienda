@@ -1,10 +1,13 @@
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
+
+from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from app import cargar_datos, db
+from app import cargar_datos, db, telegram
 from app.main import crear_app
 
 
@@ -61,7 +64,7 @@ class ApiTest(unittest.TestCase):
         rapidos = self.api.get("/api/productos", params={"rapidos": True}).json()
         self.assertEqual(rapidos[0]["codigo_corto"], "101")
         self.assertTrue(all(p["codigo_corto"] for p in rapidos))
-        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js", "/devoluciones.js", "/dashboard.js",
+        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js", "/devoluciones.js", "/dashboard.js", "/ajustes.js",
                      "/estilos.css",
                      "/fuentes/inter-latin-400-normal.woff2"):
             self.assertEqual(self.api.get(ruta).status_code, 200, ruta)
@@ -296,6 +299,43 @@ class ApiTest(unittest.TestCase):
         self.assertEqual((fila["comprar"], fila["costo"]), ("1 × caja chica (20)", "430.00"))
         self.assertEqual(r["compras"][0]["urgencia"], "Urgente")
         self.assertIn("Jabón de barra 400 g: quedan 1", r["mensaje"])
+
+    def test_telegram(self):
+        enviados = []
+
+        def falso(clave, metodo, datos=None):
+            if metodo == "getMe":
+                return {"username": "tienda_bot"}
+            if metodo == "getUpdates":
+                return [{"message": {"chat": {"id": -5, "title": "Familia"}}}]
+            enviados.append(datos["text"])
+
+        dueno = self.entrar(1, "1111")
+        clave = "123456:" + "A" * 35
+        self.assertEqual(self.api.get("/api/telegram", headers=self.entrar()).status_code, 403)
+        with mock.patch.object(telegram, "llamar", falso):
+            self.assertEqual(self.api.post("/api/telegram/enviar", headers=dueno).status_code, 409)
+            r = self.api.put("/api/telegram/clave", headers=dueno, json={"clave": "mal"})
+            self.assertEqual(r.status_code, 400)
+            r = self.api.put("/api/telegram/clave", headers=dueno, json={"clave": clave})
+            self.assertNotIn(clave, r.text)
+            r = self.api.put("/api/telegram/chat", headers=dueno, json={"chat_id": -5})
+            self.assertEqual(r.json()["chat"], "Familia")
+
+            # Jueves no toca; viernes en la tarde sí, y una sola vez.
+            self.assertFalse(telegram.revisar(self.ruta, datetime(2026, 12, 24, 18, 5)))
+            self.assertTrue(telegram.revisar(self.ruta, datetime(2026, 12, 25, 18, 0)))
+            self.assertFalse(telegram.revisar(self.ruta, datetime(2026, 12, 25, 18, 1)))
+            self.assertIn("sábado 26/12", enviados[-1])
+        self.assertEqual(self.api.delete("/api/telegram", headers=dueno).status_code, 204)
+        self.assertIsNone(self.api.get("/api/telegram", headers=dueno).json()["bot"])
+
+    def test_cuando_toca_el_aviso(self):
+        viejo = "2026-12-18T18:00:00"
+        self.assertFalse(telegram.toca_enviar(datetime(2026, 12, 25, 17, 59), viejo))
+        self.assertTrue(telegram.toca_enviar(datetime(2026, 12, 26, 11, 0), viejo))
+        self.assertFalse(telegram.toca_enviar(datetime(2026, 12, 26, 12, 0), viejo))
+        self.assertEqual(telegram.partir("uno\ndos\ntres", 7), ["uno\ndos", "tres"])
 
 
 if __name__ == "__main__":
