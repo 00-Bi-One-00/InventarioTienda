@@ -331,3 +331,10 @@ main.angosta { max-width: 760px; }
 #telegram-buscar { align-self: flex-start; }
 @media print { #vista-dashboard .titulo .fila-botones { display: none; } }
 #aviso.bien { background: #17663f; }
+.panel { display: flex; flex-direction: column; gap: 16px; }
+.panel[hidden], #restaurar[hidden] { display: none; }
+#panel-respaldo table { width: 100%; border-collapse: collapse; font-size: 14px; }
+#panel-respaldo th, #panel-respaldo td { padding: 8px; border-bottom: 1px solid #eeebe4; text-align: left; }
+#respaldo-estado.mal { color: #b45309; font-weight: 600; }
+main.angosta h1 { margin-bottom: 10px; }
+#respaldar, #form-respaldo button { align-self: flex-start; }

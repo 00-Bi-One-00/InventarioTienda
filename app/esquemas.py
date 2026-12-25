@@ -138,3 +138,15 @@ class TelegramClave(Entrada):
 
 class TelegramChat(Entrada):
     chat_id: int
+
+
+class RespaldoAjustes(Entrada):
+    hora: int = Field(ge=0, le=23)
+    dias: int = Field(ge=1, le=365)
+    usb: str = Field(default="", max_length=300)
+    nube: str = Field(default="", max_length=300)
+
+
+class Restauracion(Entrada):
+    nombre: str = Field(max_length=60)
+    pin_dueno: str = Field(pattern=r"^\d{4}$")

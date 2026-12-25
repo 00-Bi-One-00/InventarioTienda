@@ -1,6 +1,6 @@
 "use strict";
 
-// Ajustes: conectar el aviso por Telegram. Usa las funciones de app.js.
+// Ajustes: respaldo y aviso por Telegram. Usa las funciones de app.js.
 function pintarTelegram(t) {
   $("telegram-estado").textContent = !t.bot ? "Telegram todavía no está configurado."
     : !t.chat ? `Bot @${t.bot} guardado. Falta elegir quién recibe la lista.`
@@ -17,6 +17,8 @@ async function mostrarAjustes() {
   pintarTelegram(await api("/api/telegram"));
   $("telegram-chats").replaceChildren();
   $("telegram-clave").value = "";
+  $("restaurar").hidden = true;
+  pintarRespaldo(await api("/api/respaldo"));
   mostrar("vista-ajustes");
 }
 
@@ -64,4 +66,69 @@ $("telegram-quitar").onclick = seguro(async () => {
   }
   await api("/api/telegram", { metodo: "DELETE" });
   await mostrarAjustes();
+});
+
+for (const boton of document.querySelectorAll("[data-panel]")) {
+  boton.onclick = () => {
+    for (const otro of document.querySelectorAll("[data-panel]")) {
+      otro.classList.toggle("activo", otro === boton);
+      $(otro.dataset.panel).hidden = otro !== boton;
+    }
+  };
+}
+
+// --- Respaldo ---
+const fechaHora = (iso) => new Date(iso).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
+let porRestaurar = "";
+
+function pintarRespaldo(r) {
+  const fallas = Object.entries(r.resultado).filter(([, estadoCopia]) => estadoCopia !== "Correcto");
+  $("respaldo-estado").textContent = !r.ultimo ? "Todavía no hay respaldos."
+    : `Último respaldo: ${fechaHora(r.ultimo)}` + fallas.map(([donde, que]) => ` ${donde}: ${que.toLowerCase()}.`).join("");
+  $("respaldo-estado").classList.toggle("mal", fallas.length > 0);
+  // Si la hora o los días guardados no están en la lista, se agregan.
+  for (const [id, valor] of [["respaldo-hora", r.hora], ["respaldo-dias", r.dias]]) {
+    if (![...$(id).options].some((o) => o.value === String(valor))) $(id).append(new Option(valor, valor));
+    $(id).value = valor;
+  }
+  $("respaldo-usb").value = r.usb;
+  $("respaldo-nube").value = r.nube;
+  $("respaldo-copias").replaceChildren(...r.copias.slice(0, 15).map((c) => crear("tr", {},
+    crear("td", { textContent: fechaHora(c.fecha) }),
+    crear("td", { textContent: c.donde.join(", ") }),
+    crear("td", { textContent: Math.ceil(c.bytes / 1024) + " KB" }),
+    crear("td", {}, crear("button", {
+      type: "button", textContent: "Restaurar",
+      onclick: () => {
+        porRestaurar = c.nombre;
+        $("restaurar-aviso").textContent = `Todo regresa a como estaba el ${fechaHora(c.fecha)} Lo capturado después deja de verse (antes se guarda una copia de lo actual).`;
+        $("restaurar-pin").value = "";
+        $("restaurar").hidden = false;
+        $("restaurar-pin").focus();
+      },
+    })))));
+}
+
+$("respaldar").onclick = seguro(async () => {
+  const r = await api("/api/respaldo", { metodo: "POST" });
+  pintarRespaldo(r);
+  const bien = Object.values(r.resultado).every((v) => v === "Correcto");
+  avisar(bien ? "Respaldo guardado." : "Revisa el respaldo: una copia no se pudo guardar.", bien);
+});
+
+$("form-respaldo").onsubmit = seguro(async () => {
+  pintarRespaldo(await api("/api/respaldo", { metodo: "PUT", datos: {
+    hora: Number($("respaldo-hora").value), dias: Number($("respaldo-dias").value),
+    usb: $("respaldo-usb").value, nube: $("respaldo-nube").value,
+  } }));
+  avisar("Cambios guardados.", true);
+});
+
+$("restaurar-cancelar").onclick = () => { $("restaurar").hidden = true; };
+$("restaurar-ok").onclick = seguro(async () => {
+  pintarRespaldo(await api("/api/respaldo/restaurar", {
+    metodo: "POST", datos: { nombre: porRestaurar, pin_dueno: $("restaurar-pin").value },
+  }));
+  $("restaurar").hidden = true;
+  avisar("Respaldo restaurado.", true);
 });

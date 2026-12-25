@@ -10,11 +10,12 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 
 from . import caja as cortes
-from . import db, devoluciones, espera, fiado, inventario, resumen, telegram, ventas
+from . import db, devoluciones, espera, fiado, inventario, respaldo, resumen, telegram, ventas
 from .conversiones import a_centavos, cantidad, pesos
 from .esquemas import (Abono, Ajuste, AperturaCaja, CambiosPrecio, Cancelacion, CierreCaja,
                        ClienteNuevo, Devolucion,
                        EntradaMercancia, MovimientoEfectivo, PinEntrada, ProductoDatos,
+                       RespaldoAjustes, Restauracion,
                        TicketEnEspera, TelegramChat, TelegramClave, VentaNueva)
 from .seguridad import Sesiones
 
@@ -23,18 +24,19 @@ bearer = HTTPBearer(auto_error=False, description="Token que entrega POST /api/s
 
 
 def crear_app(ruta_bd=db.RUTA_BD):
-    async def aviso_semanal():
-        # Cada minuto se revisa si toca enviar la lista del viernes.
+    async def tareas_programadas():
+        # Cada minuto se revisa si toca el respaldo o la lista del viernes.
         while True:
-            try:
-                await asyncio.to_thread(telegram.revisar, Path(ruta_bd))
-            except Exception:
-                logging.getLogger("uvicorn.error").exception("Falló el aviso semanal")
+            for revisar in (respaldo.revisar, telegram.revisar):
+                try:
+                    await asyncio.to_thread(revisar, Path(ruta_bd))
+                except Exception:
+                    logging.getLogger("uvicorn.error").exception("Falló una tarea programada")
             await asyncio.sleep(60)
 
     @asynccontextmanager
     async def ciclo(_app):
-        tarea = asyncio.create_task(aviso_semanal())
+        tarea = asyncio.create_task(tareas_programadas())
         yield
         tarea.cancel()
 
@@ -313,6 +315,25 @@ def crear_app(ruta_bd=db.RUTA_BD):
     def quitar_telegram(usuario=Depends(dueno_requerido), con=Depends(conexion)):
         telegram.olvidar(con)
         return Response(status_code=204)
+
+    @app.get("/api/respaldo")
+    def ver_respaldo(usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        return respaldo.ver(con)
+
+    @app.put("/api/respaldo")
+    def ajustar_respaldo(datos: RespaldoAjustes, usuario=Depends(dueno_requerido),
+                         con=Depends(conexion)):
+        return respaldo.configurar(con, datos.hora, datos.dias, datos.usb, datos.nube)
+
+    @app.post("/api/respaldo", status_code=201)
+    def respaldar_ahora(usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        return respaldo.respaldar(con)
+
+    @app.post("/api/respaldo/restaurar")
+    def restaurar_respaldo(datos: Restauracion, usuario=Depends(dueno_requerido),
+                           con=Depends(conexion)):
+        revisar_pin_dueno(con, datos.pin_dueno)
+        return respaldo.restaurar(con, datos.nombre)
 
     # Las pantallas. Va al final para no tapar las rutas /api.
     app.mount("/", StaticFiles(directory=PANTALLAS, html=True), name="pantallas")

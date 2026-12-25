@@ -44,6 +44,8 @@ Sin token, la venta queda como "Venta rápida" (no permite precio especial).
 - `app/ventas.py`: reglas de venta.
 - `app/resumen.py`: resumen semanal y lista de compras.
 - `app/telegram.py`: envío de la lista por Telegram.
+- `app/respaldo.py`: respaldo diario y recuperación (copias en `datos/respaldos`,
+  USB o Google Drive; la clave de Telegram no se copia).
 - `app/seguridad.py`: PIN y sesiones.
 - `app/cargar_datos.py`: carga el catálogo y los usuarios de prueba.
 - `datos/catalogo_prueba.csv`: productos con precios inventados; se puede abrir en LibreOffice.

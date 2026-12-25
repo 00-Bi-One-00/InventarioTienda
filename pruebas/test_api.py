@@ -7,7 +7,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from app import cargar_datos, db, telegram
+from app import cargar_datos, db, respaldo, telegram
 from app.main import crear_app
 
 
@@ -336,6 +336,47 @@ class ApiTest(unittest.TestCase):
         self.assertTrue(telegram.toca_enviar(datetime(2026, 12, 26, 11, 0), viejo))
         self.assertFalse(telegram.toca_enviar(datetime(2026, 12, 26, 12, 0), viejo))
         self.assertEqual(telegram.partir("uno\ndos\ntres", 7), ["uno\ndos", "tres"])
+
+    def test_respaldo_y_restauracion(self):
+        dueno = self.entrar(1, "1111")
+        usb = self.ruta.parent / "usb"
+        self.assertEqual(self.api.get("/api/respaldo", headers=self.entrar()).status_code, 403)
+        ajustes = {"hora": 23, "dias": 30, "usb": str(usb), "nube": ""}
+        self.assertEqual(self.api.put("/api/respaldo", headers=dueno, json=ajustes).status_code, 400)
+        usb.mkdir()
+        self.api.put("/api/respaldo", headers=dueno, json=ajustes)
+        con = db.conectar(self.ruta)
+        with con:
+            con.execute("INSERT INTO configuracion VALUES ('telegram_token', 'secreto-del-bot')")
+        con.close()
+
+        r = self.api.post("/api/respaldo", headers=dueno).json()
+        self.assertEqual(r["resultado"], {"Esta computadora": "Correcto", "Memoria USB": "Correcto"})
+        nombre = r["copias"][0]["nombre"]
+        self.assertNotIn(b"secreto-del-bot", (usb / nombre).read_bytes())
+
+        jabon = self.producto("Jabón de barra")
+        self.abrir()
+        self.vender([{"producto_id": jabon["id"], "cantidad": "1"}], dueno)
+        pedido = {"nombre": nombre, "pin_dueno": "0000"}
+        r = self.api.post("/api/respaldo/restaurar", headers=dueno, json=pedido)
+        self.assertEqual(r.status_code, 403)
+        r = self.api.post("/api/respaldo/restaurar", headers=dueno, json={**pedido, "pin_dueno": "1111"})
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(self.producto("Jabón de barra")["existencia"], jabon["existencia"])
+        self.assertEqual(r.json()["usb"], str(usb))
+        self.assertEqual(len(list((self.ruta.parent / "respaldos").glob("antes-de-restaurar-*.db"))), 1)
+        con = db.conectar(self.ruta)
+        self.assertEqual(con.execute("SELECT valor FROM configuracion WHERE clave = 'telegram_token'")
+                         .fetchone()[0], "secreto-del-bot")
+        con.close()
+
+    def test_respaldo_programado_y_copias_viejas(self):
+        self.assertTrue(respaldo.revisar(self.ruta, datetime(2026, 11, 1, 23, 0)))
+        self.assertFalse(respaldo.revisar(self.ruta, datetime(2026, 11, 2, 22, 59)))
+        self.assertTrue(respaldo.revisar(self.ruta, datetime(2026, 12, 20, 8, 0)))
+        copias = [a.name for a in (self.ruta.parent / "respaldos").glob("tienda-*.db")]
+        self.assertEqual(copias, ["tienda-2026-12-20_080000.db"])
 
 
 if __name__ == "__main__":
