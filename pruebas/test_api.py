@@ -23,7 +23,8 @@ class ApiTest(unittest.TestCase):
         with con:
             cargar_datos.cargar(con)
         con.close()
-        self.api = TestClient(crear_app(self.ruta))
+        self.app = crear_app(self.ruta)
+        self.api = TestClient(self.app, client=("127.0.0.1", 50000))
         self.addCleanup(self.api.close)
 
     def entrar(self, usuario=2, pin="2222"):
@@ -66,7 +67,7 @@ class ApiTest(unittest.TestCase):
         rapidos = self.api.get("/api/productos", params={"rapidos": True}).json()
         self.assertEqual(rapidos[0]["codigo_corto"], "101")
         self.assertTrue(all(p["codigo_corto"] for p in rapidos))
-        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js", "/devoluciones.js", "/dashboard.js", "/ajustes.js", "/notas.js", "/usuarios.js", "/tienda.js",
+        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js", "/devoluciones.js", "/dashboard.js", "/ajustes.js", "/notas.js", "/usuarios.js", "/tienda.js", "/equipos.js",
                      "/estilos.css",
                      "/fuentes/inter-latin-400-normal.woff2"):
             self.assertEqual(self.api.get(ruta).status_code, 200, ruta)
@@ -165,7 +166,7 @@ class ApiTest(unittest.TestCase):
             con.execute("ALTER TABLE clientes DROP COLUMN creado_en")
             con.execute("INSERT INTO clientes (nombre, limite) VALUES ('Antiguo', 100)")
         con.close()
-        self.api = TestClient(crear_app(self.ruta))
+        self.api = TestClient(crear_app(self.ruta), client=("127.0.0.1", 50000))
         self.addCleanup(self.api.close)
         sesion = self.entrar()
         cliente = self.api.get("/api/clientes", headers=sesion).json()[0]
@@ -407,7 +408,7 @@ class ApiTest(unittest.TestCase):
         con = db.conectar(ruta)
         db.crear_esquema(con)
         con.close()
-        with TestClient(crear_app(ruta)) as api:
+        with TestClient(crear_app(ruta), client=("127.0.0.1", 50000)) as api:
             self.assertTrue(api.get("/api/configurar").json()["necesaria"])
             datos = {"nombre": " Ana ", "pin": "4321", "ejemplos": False}
             self.assertEqual(api.post("/api/configurar", json=datos).status_code, 201)
@@ -502,6 +503,42 @@ class ApiTest(unittest.TestCase):
         self.entrar(1, "7777")
         self.assertEqual(self.api.get("/api/resumen", headers=dueno).status_code, 401)
         self.assertEqual(self.api.post("/api/recuperar", json=pedido).status_code, 403)
+
+    def test_otra_caja_en_la_red(self):
+        dueno = self.entrar(1, "1111")
+        otra = TestClient(self.app, client=("192.168.1.20", 50000))
+        self.addCleanup(otra.close)
+        self.assertEqual(otra.get("/").status_code, 403)
+        self.api.put("/api/red", headers=dueno, json={"activa": True})
+
+        self.assertEqual(otra.get("/").status_code, 200)
+        self.assertEqual(otra.get("/api/equipo").json(), {"local": False, "vinculado": False})
+        for ruta in ("/api/usuarios", "/api/productos", "/docs", "/openapi.json"):
+            self.assertEqual(otra.get(ruta).status_code, 403, ruta)
+
+        codigo = self.api.post("/api/equipos/codigo", headers=dueno).json()["codigo"]
+        malo = "000000" if codigo != "000000" else "111111"
+        self.assertEqual(otra.post("/api/vincular", json={"codigo": malo}).status_code, 403)
+        r = otra.post("/api/vincular", json={"codigo": codigo, "nombre": "Caja 2"})
+        self.assertEqual(r.status_code, 201, r.text)
+        self.assertIn("httponly", r.headers["set-cookie"].lower())
+        self.assertEqual(otra.post("/api/vincular", json={"codigo": codigo}).status_code, 403)
+
+        self.assertEqual(len(otra.get("/api/usuarios").json()), 5)
+        sesion = otra.post("/api/sesion", json={"usuario_id": 1, "pin": "1111"}).json()["token"]
+        remoto = {"Authorization": "Bearer " + sesion}
+        self.assertEqual(otra.get("/api/resumen", headers=remoto).status_code, 200)
+        for ruta in ("/api/respaldo", "/api/equipos"):
+            self.assertEqual(otra.get(ruta, headers=remoto).status_code, 403, ruta)
+
+        # Restaurar un respaldo viejo no le regresa el acceso a una caja quitada.
+        copia = self.api.post("/api/respaldo", headers=dueno).json()["copias"][0]["nombre"]
+        caja = self.api.get("/api/equipos", headers=dueno).json()["equipos"][0]
+        self.assertEqual(caja["nombre"], "Caja 2")
+        self.api.delete(f"/api/equipos/{caja['id']}", headers=dueno)
+        self.api.post("/api/respaldo/restaurar", headers=dueno,
+                      json={"nombre": copia, "pin_dueno": "1111"})
+        self.assertEqual(otra.get("/api/usuarios").status_code, 403)
 
 
 if __name__ == "__main__":

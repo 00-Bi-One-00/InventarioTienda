@@ -6,7 +6,7 @@ async function ponerNombreTienda() {
   for (const nodo of document.querySelectorAll(".nombre-tienda")) nodo.textContent = tienda.nombre;
   document.title = tienda.nombre;
   // "Olvidé mi PIN" solo aparece si hay un código guardado.
-  $("olvide-pin").hidden = !tienda.con_codigo;
+  $("olvide-pin").hidden = !tienda.con_codigo || !equipo.local;
   return tienda;
 }
 

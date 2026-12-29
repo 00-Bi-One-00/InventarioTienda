@@ -358,3 +358,7 @@ label.casilla input { width: 20px; height: 20px; flex: none; }
 #codigo-texto { font-size: 28px; letter-spacing: 2px; text-align: center; user-select: all; }
 #importar-resultado[hidden], #olvide-pin[hidden], #inventario-importar[hidden] { display: none; }
 #importar-archivo { padding: 8px 12px; height: auto; }
+
+/* Equipos */
+#red-vincular[hidden], [data-panel][hidden] { display: none; }
+#red-codigo-texto { font-size: 28px; letter-spacing: 4px; }

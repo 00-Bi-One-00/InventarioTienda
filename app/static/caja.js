@@ -182,6 +182,7 @@ for (const boton of document.querySelectorAll("[data-ir]")) {
 }
 
 seguro(async () => {
+  if (!await revisarEquipo()) return;
   await ponerNombreTienda();
   const guardado = sessionStorage.getItem("usuario");
   if (guardado) {

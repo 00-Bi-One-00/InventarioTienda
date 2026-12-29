@@ -5,12 +5,13 @@ import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Body, Depends, FastAPI, HTTPException, Response
+from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 
 from . import caja as cortes
-from . import db, devoluciones, espera, fiado, importar, inventario, notas, respaldo, resumen, telegram, tienda_datos, usuarios as cuentas, ventas
+from . import db, devoluciones, equipos, espera, fiado, importar, inventario, notas, respaldo, resumen, telegram, tienda_datos, usuarios as cuentas, ventas
 from .conversiones import a_centavos, cantidad, pesos
 from .esquemas import (Abono, Ajuste, AperturaCaja, CambiosPrecio, Cancelacion, CierreCaja,
                        ClienteNuevo, Devolucion,
@@ -19,10 +20,14 @@ from .esquemas import (Abono, Ajuste, AperturaCaja, CambiosPrecio, Cancelacion, 
                        NotaNueva, NotaEstado,
                        PrimerUsuario, UsuarioDatos,
                        CodigoNuevo, NombreTienda, RecuperarPin,
+                       Red, Vincular,
                        TicketEnEspera, TelegramChat, TelegramClave, VentaNueva)
 from .seguridad import Sesiones
 
 EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+LOCALES = ("127.0.0.1", "::1")
+# Lo delicado solo se hace sentado en la computadora principal.
+SOLO_PRINCIPAL = ("/api/respaldo", "/api/equipos", "/api/red", "/api/recuperar", "/api/tienda/codigo")
 PANTALLAS = Path(__file__).resolve().parent / "static"
 bearer = HTTPBearer(auto_error=False, description="Token que entrega POST /api/sesion")
 
@@ -47,11 +52,45 @@ def crear_app(ruta_bd=db.RUTA_BD):
     app = FastAPI(title="Inventario y ventas", lifespan=ciclo)
     sesiones = Sesiones()
     recuperacion = tienda_datos.Recuperacion()
+    vinculacion = equipos.Vinculacion()
 
     if Path(ruta_bd).exists():
         con = db.conectar(ruta_bd)
         db.actualizar_esquema(con)
         con.close()
+
+    def es_local(request):
+        return request.client is not None and request.client.host in LOCALES
+
+    def permiso_remoto(request):
+        """Para quien no es la computadora principal: None si puede pasar, o el motivo."""
+        ruta = request.url.path
+        con = db.conectar(ruta_bd)
+        try:
+            if not equipos.red_activa(con):
+                return "El acceso desde otras computadoras está apagado"
+            # Las pantallas y lo necesario para vincularse no piden clave.
+            if ruta in ("/api/equipo", "/api/vincular"):
+                return None
+            if ruta.startswith(("/docs", "/redoc", "/openapi")):
+                return "Solo en la computadora principal"
+            if not ruta.startswith("/api"):
+                return None
+            if ruta.startswith(SOLO_PRINCIPAL) or (ruta == "/api/configurar" and request.method != "GET"):
+                return "Esto solo se hace en la computadora principal"
+            if not equipos.reconoce(con, request.cookies.get("equipo")):
+                return "Esta caja no está vinculada"
+            return None
+        finally:
+            con.close()
+
+    @app.middleware("http")
+    async def revisar_equipo(request, call_next):
+        if not es_local(request):
+            motivo = permiso_remoto(request) if Path(ruta_bd).exists() else "Sin base de datos"
+            if motivo:
+                return JSONResponse({"detail": motivo}, status_code=403)
+        return await call_next(request)
 
     def conexion():
         if not Path(ruta_bd).exists():
@@ -418,6 +457,44 @@ def crear_app(ruta_bd=db.RUTA_BD):
     def marcar_nota(nota_id: int, datos: NotaEstado, usuario=Depends(usuario_requerido),
                     con=Depends(conexion)):
         return notas.marcar(con, nota_id, datos.hecha)
+
+    @app.get("/api/equipo")
+    def este_equipo(request: Request, con=Depends(conexion)):
+        local = es_local(request)
+        return {"local": local,
+                "vinculado": local or equipos.reconoce(con, request.cookies.get("equipo"))}
+
+    @app.post("/api/vincular", status_code=201)
+    def vincular(datos: Vincular, response: Response, con=Depends(conexion)):
+        clave = vinculacion.vincular(con, datos.codigo, datos.nombre)
+        response.set_cookie("equipo", clave, max_age=5 * 365 * 86400,
+                            httponly=True, samesite="strict")
+        return {"vinculado": True}
+
+    def ver_red(con):
+        activa = equipos.red_activa(con)
+        # `en_red` lo pone el programa instalado al arrancar; en desarrollo no se sabe.
+        en_red = getattr(app.state, "en_red", None)
+        return {"activa": activa, "reiniciar": en_red is not None and en_red != activa,
+                "direcciones": equipos.direcciones(), "equipos": equipos.lista(con)}
+
+    @app.get("/api/equipos")
+    def ver_equipos(usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        return ver_red(con)
+
+    @app.put("/api/red")
+    def cambiar_red(datos: Red, usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        equipos.activar_red(con, datos.activa)
+        return ver_red(con)
+
+    @app.post("/api/equipos/codigo", status_code=201)
+    def codigo_de_equipo(usuario=Depends(dueno_requerido)):
+        return {"codigo": vinculacion.nuevo_codigo(), "minutos": equipos.MINUTOS_CODIGO}
+
+    @app.delete("/api/equipos/{equipo_id}")
+    def quitar_equipo(equipo_id: int, usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        equipos.quitar(con, equipo_id)
+        return ver_red(con)
 
     # Las pantallas. Va al final para no tapar las rutas /api.
     app.mount("/", StaticFiles(directory=PANTALLAS, html=True), name="pantallas")

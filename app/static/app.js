@@ -51,6 +51,8 @@ async function api(ruta, { metodo = "GET", datos } = {}) {
   }
   const cuerpo = respuesta.status === 204 ? null : await respuesta.json().catch(() => null);
   if (respuesta.ok) return cuerpo;
+  // El dueño quitó esta caja: hay que volver a vincularla.
+  if (respuesta.status === 403 && cuerpo?.detail === "Esta caja no está vinculada") await revisarEquipo();
   // Sesión vencida (por ejemplo, se reinició el programa). El ticket se conserva.
   if (respuesta.status === 401 && estado.usuario && ruta !== "/api/sesion") {
     cerrarSesion();
@@ -68,7 +70,7 @@ const seguro = (accion) => async (evento) => {
 
 function mostrar(vista) {
   $("aviso").hidden = true;
-  for (const id of ["vista-acceso", "vista-inicial", "vista-recuperar", "vista-codigo", "vista-importar", "vista-caja", "vista-ventas", "vista-fiado", "vista-corte", "vista-efectivo",
+  for (const id of ["vista-acceso", "vista-inicial", "vista-recuperar", "vista-vincular", "vista-codigo", "vista-importar", "vista-caja", "vista-ventas", "vista-fiado", "vista-corte", "vista-efectivo",
     "vista-entradas", "vista-inventario", "vista-precios", "vista-producto",
     "vista-devoluciones", "vista-dashboard", "vista-ajustes", "vista-notas"]) $(id).hidden = id !== vista;
 }

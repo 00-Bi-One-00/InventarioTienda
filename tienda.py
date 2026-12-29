@@ -9,7 +9,7 @@ import webbrowser
 
 import uvicorn
 
-from app import db
+from app import db, equipos
 
 PUERTO = 8765
 DIRECCION = f"http://127.0.0.1:{PUERTO}"
@@ -60,7 +60,13 @@ def main():
     print("No cierres esta ventana: al cerrarla se apaga el programa. Puedes minimizarla.")
     if con_navegador:
         threading.Thread(target=abrir_navegador, daemon=True).start()
-    uvicorn.run(app, host="127.0.0.1", port=PUERTO, log_level="warning")
+    con = db.conectar()
+    app.state.en_red = equipos.red_activa(con)
+    con.close()
+    # Solo se abre a la red si el dueño lo activó en Ajustes.
+    anfitrion = "0.0.0.0" if app.state.en_red else "127.0.0.1"
+    # Sin proxy_headers nadie puede fingir que es esta computadora.
+    uvicorn.run(app, host=anfitrion, port=PUERTO, log_level="warning", proxy_headers=False)
 
 
 if __name__ == "__main__":

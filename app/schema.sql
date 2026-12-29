@@ -202,6 +202,13 @@ CREATE TABLE notas (
     hecha_en   TEXT
 );
 
+CREATE TABLE equipos (
+    id        INTEGER PRIMARY KEY,
+    nombre    TEXT NOT NULL,
+    huella    TEXT NOT NULL UNIQUE,
+    creado_en TEXT NOT NULL
+);
+
 CREATE INDEX idx_movimientos_producto ON movimientos_inventario (producto_id, fecha);
 CREATE INDEX idx_ventas_fecha ON ventas (fecha);
 CREATE INDEX idx_ventas_turno ON ventas (turno_id);

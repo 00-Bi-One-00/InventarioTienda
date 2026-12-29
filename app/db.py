@@ -55,6 +55,12 @@ def actualizar_esquema(con):
     creado_en  TEXT NOT NULL,
     hecha_en   TEXT
 )""")
+    con.execute("""CREATE TABLE IF NOT EXISTS equipos (
+    id        INTEGER PRIMARY KEY,
+    nombre    TEXT NOT NULL,
+    huella    TEXT NOT NULL UNIQUE,
+    creado_en TEXT NOT NULL
+)""")
     # Las bases anteriores limitaban a 5 usuarios.
     con.execute("DROP TRIGGER IF EXISTS usuarios_maximo_alta")
     con.execute("DROP TRIGGER IF EXISTS usuarios_maximo_cambio")

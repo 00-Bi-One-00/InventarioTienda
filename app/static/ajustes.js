@@ -20,7 +20,13 @@ async function mostrarAjustes() {
   $("restaurar").hidden = true;
   await cargarCuentasDeUsuario();
   await cargarTienda();
-  pintarRespaldo(await api("/api/respaldo"));
+  if (equipo.local) await cargarEquipos();
+  // En otra caja no se administran respaldos ni equipos.
+  for (const id of ["panel-respaldo", "panel-equipos"]) {
+    document.querySelector(`[data-panel="${id}"]`).hidden = !equipo.local;
+  }
+  if (equipo.local) pintarRespaldo(await api("/api/respaldo"));
+  else document.querySelector('[data-panel="panel-telegram"]').click();
   mostrar("vista-ajustes");
 }
 

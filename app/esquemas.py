@@ -187,3 +187,12 @@ class RecuperarPin(Entrada):
     codigo: str = Field(min_length=1, max_length=40)
     usuario_id: int
     pin: str = Field(pattern=r"^\d{4}$")
+
+
+class Vincular(Entrada):
+    codigo: str = Field(pattern=r"^\d{6}$")
+    nombre: str = Field(default="", max_length=30)
+
+
+class Red(Entrada):
+    activa: bool

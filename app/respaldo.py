@@ -161,14 +161,20 @@ def restaurar(con, nombre):
         propia = _ruta(con).parent / "respaldos"
         propia.mkdir(exist_ok=True)
         _copiar(con, propia / f"antes-de-restaurar-{datetime.now():{FORMATO}}.db")
-        # Los ajustes de hoy (carpetas y Telegram) se conservan.
+        # Los ajustes de hoy (carpetas, Telegram, red y equipos) se conservan, para
+        # que un respaldo viejo no vuelva a dar acceso a una caja que se quitó.
         actuales = [tuple(f) for f in con.execute("SELECT clave, valor FROM configuracion")]
+        cajas = []
+        if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'equipos'").fetchone():
+            cajas = [tuple(f) for f in con.execute("SELECT id, nombre, huella, creado_en FROM equipos")]
         origen.backup(con)
     finally:
         origen.close()
     con.execute("PRAGMA journal_mode = WAL")
     db.actualizar_esquema(con)
     with con:
+        con.execute("DELETE FROM equipos")
+        con.executemany("INSERT INTO equipos (id, nombre, huella, creado_en) VALUES (?, ?, ?, ?)", cajas)
         con.execute("DELETE FROM configuracion")
         con.executemany("INSERT INTO configuracion (clave, valor) VALUES (?, ?)", actuales)
     return ver(con)

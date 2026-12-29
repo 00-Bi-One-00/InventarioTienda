@@ -14,6 +14,7 @@
   <script src="notas.js" defer></script>
   <script src="usuarios.js" defer></script>
   <script src="tienda.js" defer></script>
+  <script src="equipos.js" defer></script>
   <script src="caja.js" defer></script>
 </head>
 <body>
@@ -97,6 +98,20 @@
       <span class="tenue">Anótalo en papel y guárdalo fuera de la caja. Quien lo tenga puede entrar como dueño.</span>
       <button type="button" id="codigo-listo" class="principal grande">Ya lo anoté</button>
     </div>
+  </section>
+
+  <section id="vista-vincular" class="centrada" hidden>
+    <div class="encabezado">
+      <h1>Vincular esta caja</h1>
+      <p>En la computadora principal entra a Ajustes, "Equipos", y genera un código</p>
+    </div>
+    <form id="form-vincular" class="tarjeta formulario angosto">
+      <label for="vincular-nombre">Nombre de esta caja</label>
+      <input id="vincular-nombre" maxlength="30" autocomplete="off" placeholder="Por ejemplo: Caja 2">
+      <label for="vincular-codigo">Código de 6 números</label>
+      <input id="vincular-codigo" inputmode="numeric" maxlength="6" autocomplete="off">
+      <button type="submit" class="principal">Vincular</button>
+    </form>
   </section>
 
   <section id="vista-caja" class="centrada" hidden>
@@ -601,6 +616,7 @@
           <button type="button" data-panel="panel-telegram">Aviso por Telegram</button>
           <button type="button" data-panel="panel-usuarios">Usuarios</button>
           <button type="button" data-panel="panel-tienda">Tienda</button>
+          <button type="button" data-panel="panel-equipos">Equipos</button>
         </div>
       </div>
       <div id="panel-respaldo" class="panel">
@@ -661,6 +677,24 @@
           <input id="codigo-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
           <div class="fila-botones"><button type="submit">Generar código nuevo</button></div>
         </form>
+      </div>
+      <div id="panel-equipos" class="panel" hidden>
+        <p class="tenue">Otras computadoras de la misma red pueden vender usando los datos de esta. Esta debe estar encendida.</p>
+        <div class="tarjeta">
+          <h2>1. Acceso por red</h2>
+          <p id="red-estado"></p>
+          <div class="fila-botones"><button type="button" id="red-cambiar" class="principal"></button></div>
+        </div>
+        <div id="red-vincular" class="tarjeta" hidden>
+          <h2>2. Agregar una caja</h2>
+          <p id="red-direccion"></p>
+          <div class="fila-botones"><button type="button" id="red-codigo">Generar código</button><strong id="red-codigo-texto"></strong></div>
+          <span class="tenue">Actívalo solo en una red de confianza, sin visitas conectadas.</span>
+        </div>
+        <div class="tarjeta">
+          <h2>Cajas vinculadas</h2>
+          <ul id="red-equipos" class="notas"></ul>
+        </div>
       </div>
       <div id="panel-telegram" class="panel" hidden>
         <p class="tenue">La lista de compras se envía los viernes a las 6 pm. Si la computadora está apagada a esa hora, se envía al encenderla, hasta el sábado a las 12.</p>

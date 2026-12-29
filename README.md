@@ -42,8 +42,19 @@ JavaScript sin frameworks. El instalador se arma con PyInstaller e Inno Setup en
 GitHub Actions, que además corre las pruebas en Windows. Para publicar una
 versión: sube una etiqueta como `v1.0.0`.
 
-Hoy el programa solo atiende a la computadora donde está instalado. Conectar más
-equipos y una ventana propia con Tauri están planeados.
+## Varias cajas en la red local
+
+Una computadora principal guarda la base de datos. Las demás solo usan el
+navegador: no hay que instalarles nada.
+
+1. En la principal: Ajustes, "Equipos", activa el acceso por red y reinicia el programa.
+2. Si Windows pregunta por el firewall, permite el acceso en redes privadas.
+3. En la otra caja abre la dirección que muestra Ajustes, por ejemplo
+   `http://192.168.1.50:8765`.
+4. Genera un código en la principal y escríbelo en la otra caja.
+
+La conexión no va cifrada: úsalo solo en una red local de confianza y no abras el
+puerto a internet. Una ventana propia con Tauri está planeada.
 
 # Para desarrollar
 
@@ -85,6 +96,7 @@ Sin token, la venta queda como "Venta rápida" (no permite precio especial).
 - `app/ventas.py`: reglas de venta.
 - `app/resumen.py`: resumen semanal y lista de compras.
 - `app/telegram.py`: envío de la lista por Telegram.
+- `app/equipos.py`: acceso desde otras cajas de la red local.
 - `app/importar.py`: alta de productos desde Excel.
 - `app/tienda_datos.py`: nombre de la tienda y código de recuperación.
 - `app/usuarios.py`: cuenta del dueño al primer arranque y administración de usuarios.
