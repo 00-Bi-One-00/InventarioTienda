@@ -202,6 +202,14 @@ CREATE TABLE configuracion (
     valor  TEXT NOT NULL
 );
 
+CREATE TABLE notas (
+    id         INTEGER PRIMARY KEY,
+    texto      TEXT NOT NULL,
+    creado_por INTEGER NOT NULL REFERENCES usuarios(id),
+    creado_en  TEXT NOT NULL,
+    hecha_en   TEXT
+);
+
 CREATE INDEX idx_movimientos_producto ON movimientos_inventario (producto_id, fecha);
 CREATE INDEX idx_ventas_fecha ON ventas (fecha);
 CREATE INDEX idx_ventas_turno ON ventas (turno_id);

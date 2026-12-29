@@ -64,7 +64,7 @@ class ApiTest(unittest.TestCase):
         rapidos = self.api.get("/api/productos", params={"rapidos": True}).json()
         self.assertEqual(rapidos[0]["codigo_corto"], "101")
         self.assertTrue(all(p["codigo_corto"] for p in rapidos))
-        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js", "/devoluciones.js", "/dashboard.js", "/ajustes.js",
+        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js", "/devoluciones.js", "/dashboard.js", "/ajustes.js", "/notas.js",
                      "/estilos.css",
                      "/fuentes/inter-latin-400-normal.woff2"):
             self.assertEqual(self.api.get(ruta).status_code, 200, ruta)
@@ -377,6 +377,28 @@ class ApiTest(unittest.TestCase):
         self.assertTrue(respaldo.revisar(self.ruta, datetime(2026, 12, 20, 8, 0)))
         copias = [a.name for a in (self.ruta.parent / "respaldos").glob("tienda-*.db")]
         self.assertEqual(copias, ["tienda-2026-12-20_080000.db"])
+
+    def test_notas_en_la_lista_de_compras(self):
+        self.assertEqual(self.api.get("/api/notas").status_code, 401)
+        vendedor, dueno = self.entrar(), self.entrar(1, "1111")
+        r = self.api.post("/api/notas", headers=vendedor, json={"texto": "  buscar\n galletas  "})
+        nota = r.json()["pendientes"][0]
+        self.assertEqual((nota["texto"], nota["por"]), ("buscar galletas", "Rosa"))
+        mensaje = self.api.get("/api/resumen", headers=dueno).json()["mensaje"]
+        self.assertTrue(mensaje.endswith("NOTAS\n- buscar galletas"), mensaje)
+
+        r = self.api.put(f"/api/notas/{nota['id']}", headers=vendedor, json={"hecha": True}).json()
+        self.assertEqual((r["pendientes"], r["hechas"][0]["texto"]), ([], "buscar galletas"))
+        self.assertNotIn("NOTAS", self.api.get("/api/resumen", headers=dueno).json()["mensaje"])
+        r = self.api.put(f"/api/notas/{nota['id']}", headers=vendedor, json={"hecha": False}).json()
+        self.assertEqual(len(r["pendientes"]), 1)
+
+    def test_base_anterior_recibe_la_tabla_de_notas(self):
+        con = db.conectar(self.ruta)
+        con.execute("DROP TABLE notas")
+        db.actualizar_esquema(con)
+        self.assertEqual(con.execute("SELECT COUNT(*) FROM notas").fetchone()[0], 0)
+        con.close()
 
 
 if __name__ == "__main__":

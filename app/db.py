@@ -48,4 +48,11 @@ def actualizar_esquema(con):
     for nombre, tipo in (("creado_por", "INTEGER REFERENCES usuarios(id)"), ("creado_en", "TEXT")):
         if nombre not in columnas:
             con.execute(f"ALTER TABLE clientes ADD COLUMN {nombre} {tipo}")
+    con.execute("""CREATE TABLE IF NOT EXISTS notas (
+    id         INTEGER PRIMARY KEY,
+    texto      TEXT NOT NULL,
+    creado_por INTEGER NOT NULL REFERENCES usuarios(id),
+    creado_en  TEXT NOT NULL,
+    hecha_en   TEXT
+)""")
     con.commit()

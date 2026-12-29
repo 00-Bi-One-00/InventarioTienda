@@ -338,3 +338,11 @@ main.angosta { max-width: 760px; }
 #respaldo-estado.mal { color: #b45309; font-weight: 600; }
 main.angosta h1 { margin-bottom: 10px; }
 #respaldar, #form-respaldo button { align-self: flex-start; }
+
+/* Notas */
+ul.notas { list-style: none; margin: 0; padding: 0; }
+ul.notas li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eeebe4; }
+ul.notas li div { min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; }
+ul.notas li button { flex: none; }
+#notas-hechas-caja[hidden], #notas-resumen-caja[hidden] { display: none; }
+#notas-resumen { margin: 8px 0 0; padding-left: 20px; line-height: 1.6; }

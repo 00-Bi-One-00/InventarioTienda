@@ -47,6 +47,8 @@ async function mostrarDashboard() {
   if (!r.mas_vendidos.length) $("mas-vendidos").append(crear("p", { className: "tenue", textContent: "Aún no hay ventas esta semana." }));
 
   $("mensaje-lista").textContent = r.mensaje;
+  $("notas-resumen").replaceChildren(...r.notas.map((texto) => crear("li", { textContent: texto })));
+  $("notas-resumen-caja").hidden = !r.notas.length;
   mostrar("vista-dashboard");
 }
 

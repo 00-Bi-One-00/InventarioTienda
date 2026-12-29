@@ -10,12 +10,13 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 
 from . import caja as cortes
-from . import db, devoluciones, espera, fiado, inventario, respaldo, resumen, telegram, ventas
+from . import db, devoluciones, espera, fiado, inventario, notas, respaldo, resumen, telegram, ventas
 from .conversiones import a_centavos, cantidad, pesos
 from .esquemas import (Abono, Ajuste, AperturaCaja, CambiosPrecio, Cancelacion, CierreCaja,
                        ClienteNuevo, Devolucion,
                        EntradaMercancia, MovimientoEfectivo, PinEntrada, ProductoDatos,
                        RespaldoAjustes, Restauracion,
+                       NotaNueva, NotaEstado,
                        TicketEnEspera, TelegramChat, TelegramClave, VentaNueva)
 from .seguridad import Sesiones
 
@@ -334,6 +335,20 @@ def crear_app(ruta_bd=db.RUTA_BD):
                            con=Depends(conexion)):
         revisar_pin_dueno(con, datos.pin_dueno)
         return respaldo.restaurar(con, datos.nombre)
+
+    @app.get("/api/notas")
+    def ver_notas(usuario=Depends(usuario_requerido), con=Depends(conexion)):
+        return notas.ver(con)
+
+    @app.post("/api/notas", status_code=201)
+    def agregar_nota(datos: NotaNueva, usuario=Depends(usuario_requerido),
+                     con=Depends(conexion)):
+        return notas.agregar(con, datos.texto, usuario)
+
+    @app.put("/api/notas/{nota_id}")
+    def marcar_nota(nota_id: int, datos: NotaEstado, usuario=Depends(usuario_requerido),
+                    con=Depends(conexion)):
+        return notas.marcar(con, nota_id, datos.hecha)
 
     # Las pantallas. Va al final para no tapar las rutas /api.
     app.mount("/", StaticFiles(directory=PANTALLAS, html=True), name="pantallas")

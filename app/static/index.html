@@ -11,6 +11,7 @@
   <script src="devoluciones.js" defer></script>
   <script src="dashboard.js" defer></script>
   <script src="ajustes.js" defer></script>
+  <script src="notas.js" defer></script>
   <script src="caja.js" defer></script>
 </head>
 <body>
@@ -68,7 +69,7 @@
   <section id="vista-ventas" hidden>
     <header>
       <strong>Control de la tienda</strong>
-      <nav aria-label="Secciones"><button type="button" data-ir="ventas" class="activo" aria-current="page">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas" class="activo" aria-current="page">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="notas">Notas</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
       <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
     </header>
     <main>
@@ -142,7 +143,7 @@
   <section id="vista-fiado" hidden>
     <header>
       <strong>Control de la tienda</strong>
-      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado" class="activo" aria-current="page">Fiado</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado" class="activo" aria-current="page">Fiado</button><button type="button" data-ir="notas">Notas</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
       <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
     </header>
     <main class="vertical">
@@ -194,7 +195,7 @@
   <section id="vista-corte" hidden>
     <header>
       <strong>Control de la tienda</strong>
-      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="corte" class="activo" aria-current="page">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="notas">Notas</button><button type="button" data-ir="corte" class="activo" aria-current="page">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
       <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
     </header>
     <main class="vertical">
@@ -255,7 +256,7 @@
   <section id="vista-efectivo" hidden>
     <header>
       <strong>Control de la tienda</strong>
-      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="corte" class="activo" aria-current="page">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="notas">Notas</button><button type="button" data-ir="corte" class="activo" aria-current="page">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
       <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
     </header>
     <main class="vertical">
@@ -298,7 +299,7 @@
   <section id="vista-entradas" hidden>
     <header>
       <strong>Control de la tienda</strong>
-      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas" class="activo" aria-current="page">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas" class="activo" aria-current="page">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="notas">Notas</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
       <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
     </header>
     <main class="vertical">
@@ -343,7 +344,7 @@
   <section id="vista-inventario" hidden>
     <header>
       <strong>Control de la tienda</strong>
-      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario" class="activo" aria-current="page">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario" class="activo" aria-current="page">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="notas">Notas</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
       <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
     </header>
     <main class="vertical">
@@ -378,7 +379,7 @@
   <section id="vista-precios" hidden>
     <header>
       <strong>Control de la tienda</strong>
-      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios" class="activo" aria-current="page">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios" class="activo" aria-current="page">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="notas">Notas</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
       <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
     </header>
     <main class="vertical">
@@ -413,7 +414,7 @@
   <section id="vista-producto" hidden>
     <header>
       <strong>Control de la tienda</strong>
-      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario" class="activo" aria-current="page">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario" class="activo" aria-current="page">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="notas">Notas</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
       <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
     </header>
     <main class="vertical">
@@ -454,7 +455,7 @@
   <section id="vista-devoluciones" hidden>
     <header>
       <strong>Control de la tienda</strong>
-      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="corte" class="activo" aria-current="page">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="notas">Notas</button><button type="button" data-ir="corte" class="activo" aria-current="page">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
       <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
     </header>
     <main class="vertical">
@@ -502,7 +503,7 @@
   <section id="vista-dashboard" hidden>
     <header>
       <strong>Control de la tienda</strong>
-      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard" class="activo" aria-current="page">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="notas">Notas</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard" class="activo" aria-current="page">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
       <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
     </header>
     <main class="vertical">
@@ -520,6 +521,7 @@
               <tbody id="filas-compras"></tbody>
             </table>
           </div>
+          <div id="notas-resumen-caja" hidden><h2>Notas</h2><ul id="notas-resumen"></ul></div>
         </div>
         <div class="lateral">
           <div class="tarjeta"><h2>Lo más vendido (unidades o kg)</h2><div id="mas-vendidos"></div></div>
@@ -536,7 +538,7 @@
   <section id="vista-ajustes" hidden>
     <header>
       <strong>Control de la tienda</strong>
-      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes" class="activo" aria-current="page">Ajustes</button></nav>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="notas">Notas</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes" class="activo" aria-current="page">Ajustes</button></nav>
       <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
     </header>
     <main class="vertical angosta">
@@ -608,6 +610,26 @@
         <button type="button" id="telegram-quitar" class="peligro">Quitar Telegram</button>
       </div>
       </div>
+    </main>
+  </section>
+
+  <section id="vista-notas" hidden>
+    <header>
+      <strong>Control de la tienda</strong>
+      <nav aria-label="Secciones"><button type="button" data-ir="ventas">Ventas</button><button type="button" data-ir="entradas">Entradas</button><button type="button" data-ir="inventario">Inventario</button><button type="button" data-ir="precios">Precios</button><button type="button" data-ir="fiado">Fiado</button><button type="button" data-ir="notas" class="activo" aria-current="page">Notas</button><button type="button" data-ir="corte">Caja</button><button type="button" data-ir="dashboard">Dashboard</button><button type="button" data-ir="ajustes">Ajustes</button></nav>
+      <div class="sesion"><span class="atiende"></span><button type="button" class="salir">Cambiar usuario</button></div>
+    </header>
+    <main class="vertical angosta">
+      <div>
+        <h1>Notas y pendientes</h1>
+        <p class="tenue">Lo que piden los clientes o hay que hacer. Las notas pendientes van al final de la lista de compras que llega por Telegram.</p>
+      </div>
+      <form id="form-nota" class="fila-botones">
+        <input id="nota-texto" maxlength="200" autocomplete="off" aria-label="Nueva nota" placeholder="Por ejemplo: buscar las galletas nuevas">
+        <button type="submit" class="principal">Agregar nota</button>
+      </form>
+      <div class="tarjeta"><h2>Pendientes</h2><ul id="notas-pendientes" class="notas"></ul></div>
+      <div id="notas-hechas-caja" class="tarjeta" hidden><h2>Hechas hace poco</h2><ul id="notas-hechas" class="notas"></ul></div>
     </main>
   </section>
 </body>

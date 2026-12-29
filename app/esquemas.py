@@ -150,3 +150,11 @@ class RespaldoAjustes(Entrada):
 class Restauracion(Entrada):
     nombre: str = Field(max_length=60)
     pin_dueno: str = Field(pattern=r"^\d{4}$")
+
+
+class NotaNueva(Entrada):
+    texto: str = Field(min_length=1, max_length=200)
+
+
+class NotaEstado(Entrada):
+    hecha: bool

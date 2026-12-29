@@ -5,7 +5,7 @@ que se enviará por Telegram.
 """
 from datetime import date, timedelta
 
-from . import inventario
+from . import inventario, notas
 from .conversiones import cantidad, importe, pesos
 
 URGENCIA = {"Agotado": "Urgente", "Crítico": "Alta", "Bajo": "Media"}
@@ -59,7 +59,7 @@ def lista_compras(con, vendidos):
     return filas
 
 
-def mensaje(filas, hoy):
+def mensaje(filas, hoy, pendientes=()):
     """El texto de la lista, para el próximo sábado."""
     sabado = hoy + timedelta(days=(5 - hoy.weekday()) % 7)
     partes = [f"Lista de compras - sábado {sabado:%d/%m}"]
@@ -75,6 +75,9 @@ def mensaje(filas, hoy):
             partes.append(f"- {f['nombre']}: quedan {f['quedan']}{sufijo}, comprar {f['comprar']}")
     if filas:
         partes.append(f"Costo estimado: ${pesos(sum(f['costo'] for f in filas))}")
+    if pendientes:
+        partes.append("NOTAS")
+        partes += [f"- {n['texto']}" for n in pendientes]
     return "\n".join(partes)
 
 
@@ -85,6 +88,7 @@ def semana(con, hoy=None):
     _, anterior = _totales(con, desde - timedelta(days=7), desde)
     vendidos = inventario.vendidos(con)
     filas = lista_compras(con, vendidos)
+    pendientes = notas.pendientes(con)
     nombres = {f["id"]: (f["nombre"], f["unidad"])
                for f in con.execute("SELECT id, nombre, unidad FROM productos")}
     top = sorted((v for v in vendidos.items() if v[1] > 0), key=lambda v: -v[1])[:6]
@@ -101,5 +105,6 @@ def semana(con, hoy=None):
         "compras": [{**f, "costo": pesos(f["costo"])} for f in filas],
         "mas_vendidos": [{"nombre": nombres[i][0], "unidad": nombres[i][1], "cantidad": cantidad(c)}
                          for i, c in top],
-        "mensaje": mensaje(filas, hoy),
+        "notas": [n["texto"] for n in pendientes],
+        "mensaje": mensaje(filas, hoy, pendientes),
     }

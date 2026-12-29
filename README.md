@@ -51,6 +51,7 @@ El programa instalado guarda la base de datos en
 - `app/ventas.py`: reglas de venta.
 - `app/resumen.py`: resumen semanal y lista de compras.
 - `app/telegram.py`: envío de la lista por Telegram.
+- `app/notas.py`: notas y pendientes que se agregan a la lista de compras.
 - `app/respaldo.py`: respaldo diario y recuperación (copias en `datos/respaldos`,
   USB o Google Drive; la clave de Telegram no se copia).
 - `app/seguridad.py`: PIN y sesiones.
