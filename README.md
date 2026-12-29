@@ -1,10 +1,51 @@
-# Inventario y ventas para tienda de abarrotes
+# Control de la tienda: punto de venta para abarrotes
 
-Aplicación web local (FastAPI + SQLite). Ya tiene la base de datos, el catálogo de
-prueba, la API y la pantalla de acceso, apertura de caja, ventas (efectivo, tarjeta y fiado), ventas en espera, cuentas de fiado, entradas y salidas de efectivo, corte de caja,
-entradas de mercancía, inventario, edición de precios, registro de productos, devoluciones y cancelaciones,
-y el resumen de la semana con la lista de compras (solo el dueño), que también se
-envía por Telegram.
+Punto de venta e inventario en español, pensado para que casi cualquier tienda
+pequeña pueda instalarlo y usarlo. Funciona en la computadora de la tienda, sin
+mensualidades y sin depender de internet para vender.
+
+Es un proyecto de portafolio. Su siguiente meta es trabajar en varios equipos:
+una computadora principal con el servidor y la base de datos, y otras cajas
+conectadas por la red local.
+
+![Pantalla de ventas](docs/img/ventas.png)
+
+## Qué hace
+
+- Ventas con lector de códigos, venta por kilo, ventas en espera y mayoreo.
+- Inventario, entradas de mercancía, precios y alta de productos desde Excel.
+- Fiado, apertura y corte de caja, devoluciones y cancelaciones.
+- Usuarios con PIN y permisos de dueño o vendedor.
+- Resumen de la semana y lista de compras, con envío por Telegram.
+- Notas y pendientes, y respaldo diario en la computadora, USB o Google Drive.
+
+![Inventario](docs/img/inventario.png)
+![Resumen de la semana](docs/img/dashboard.png)
+
+## Instalar en Windows 10 u 11 (64 bits)
+
+1. Descarga `Instalar-ControlTienda.exe` de la página de versiones (Releases).
+2. Ábrelo. Si Windows muestra "Windows protegió su PC", usa "Más información" y
+   "Ejecutar de todas formas": el instalador no está firmado.
+3. La primera vez, escribe el nombre de la tienda y crea la cuenta del dueño.
+   Anota el código de recuperación.
+4. Carga tus productos en Inventario, "Importar desde Excel".
+
+La ventana negra es el programa: se puede minimizar, pero si se cierra, se apaga.
+Los datos quedan en `%LOCALAPPDATA%\TiendaInventario`; actualizar o desinstalar
+no los borra.
+
+## Cómo está hecho
+
+Python 3.13 con FastAPI, base de datos SQLite, y pantallas en HTML, CSS y
+JavaScript sin frameworks. El instalador se arma con PyInstaller e Inno Setup en
+GitHub Actions, que además corre las pruebas en Windows. Para publicar una
+versión: sube una etiqueta como `v1.0.0`.
+
+Hoy el programa solo atiende a la computadora donde está instalado. Conectar más
+equipos y una ventana propia con Tauri están planeados.
+
+# Para desarrollar
 
 ## Preparar en Debian (Python 3.13)
 
@@ -35,13 +76,6 @@ Con el programa en marcha, abre http://127.0.0.1:8000/docs. Orden para probar:
 
 Sin token, la venta queda como "Venta rápida" (no permite precio especial).
 
-## Instalador para Windows
-
-GitHub arma el instalador (pestaña Actions, flujo "Instalador de Windows"); el
-archivo `Instalar-ControlTienda.exe` queda en los artefactos de la ejecución.
-El programa instalado guarda la base de datos en
-`%LOCALAPPDATA%\TiendaInventario`; desinstalar o actualizar no la borra.
-
 ## Contenido
 
 - `app/schema.sql`: tablas y reglas.
@@ -51,6 +85,8 @@ El programa instalado guarda la base de datos en
 - `app/ventas.py`: reglas de venta.
 - `app/resumen.py`: resumen semanal y lista de compras.
 - `app/telegram.py`: envío de la lista por Telegram.
+- `app/importar.py`: alta de productos desde Excel.
+- `app/tienda_datos.py`: nombre de la tienda y código de recuperación.
 - `app/usuarios.py`: cuenta del dueño al primer arranque y administración de usuarios.
 - `app/notas.py`: notas y pendientes que se agregan a la lista de compras.
 - `app/respaldo.py`: respaldo diario y recuperación (copias en `datos/respaldos`,

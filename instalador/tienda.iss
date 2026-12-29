@@ -1,8 +1,12 @@
 ; Instalador de Windows (Inno Setup). Se compila en GitHub Actions.
+#ifndef Version
+#define Version "1.0.0"
+#endif
+
 [Setup]
 AppId={{8B0C6B1E-5C2A-4E7B-9F3D-2A6B1C9D4E71}
 AppName=Control de la tienda
-AppVersion=1.0
+AppVersion={#Version}
 DefaultDirName={localappdata}\Programs\ControlTienda
 DefaultGroupName=Control de la tienda
 DisableProgramGroupPage=yes

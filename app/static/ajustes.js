@@ -19,6 +19,7 @@ async function mostrarAjustes() {
   $("telegram-clave").value = "";
   $("restaurar").hidden = true;
   await cargarCuentasDeUsuario();
+  await cargarTienda();
   pintarRespaldo(await api("/api/respaldo"));
   mostrar("vista-ajustes");
 }

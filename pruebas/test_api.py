@@ -1,3 +1,4 @@
+import io
 import tempfile
 import unittest
 from datetime import datetime
@@ -6,8 +7,9 @@ from pathlib import Path
 from unittest import mock
 
 from fastapi.testclient import TestClient
+from openpyxl import Workbook, load_workbook
 
-from app import cargar_datos, db, respaldo, telegram
+from app import cargar_datos, db, importar, respaldo, telegram
 from app.main import crear_app
 
 
@@ -64,7 +66,7 @@ class ApiTest(unittest.TestCase):
         rapidos = self.api.get("/api/productos", params={"rapidos": True}).json()
         self.assertEqual(rapidos[0]["codigo_corto"], "101")
         self.assertTrue(all(p["codigo_corto"] for p in rapidos))
-        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js", "/devoluciones.js", "/dashboard.js", "/ajustes.js", "/notas.js", "/usuarios.js",
+        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js", "/devoluciones.js", "/dashboard.js", "/ajustes.js", "/notas.js", "/usuarios.js", "/tienda.js",
                      "/estilos.css",
                      "/fuentes/inter-latin-400-normal.woff2"):
             self.assertEqual(self.api.get(ruta).status_code, 200, ruta)
@@ -431,6 +433,75 @@ class ApiTest(unittest.TestCase):
         yo = {"nombre": "Don Pedro", "rol": "vendedor", "activo": True}
         self.assertEqual(self.api.put("/api/admin/usuarios/1", headers=dueno, json=yo).status_code, 409)
         self.assertEqual(self.api.get("/api/admin/usuarios", headers=dueno).status_code, 200)
+
+    def excel(self, *filas):
+        libro = load_workbook(io.BytesIO(importar.plantilla()))
+        for fila in filas:
+            libro["Productos"].append(fila)
+        salida = io.BytesIO()
+        libro.save(salida)
+        return salida.getvalue()
+
+    def test_importar_desde_excel(self):
+        dueno = self.entrar(1, "1111")
+        def mandar(ruta, archivo, sesion=dueno):
+            return self.api.post(ruta, content=archivo,
+                                 headers={**sesion, "Content-Type": "application/octet-stream"})
+
+        # La plantilla trae formato en 1000 renglones; el texto se escribe desde el segundo.
+        libro = load_workbook(io.BytesIO(importar.plantilla()))
+        hoja = libro["Productos"]
+        datos = [["Galletas de avena", "Galletas", "Pieza", 22.5, 17, 6, 12, "7501000000001", None],
+                 ["Nuez", "Semillas", "kg", "$180", None, 1, 2.5, None, "901"],
+                 ["Jabón de barra 400 g", "Limpieza", "pieza", 30]]
+        for f, fila in enumerate(datos, start=2):
+            for c, valor in enumerate(fila, start=1):
+                hoja.cell(f, c, valor)
+        salida = io.BytesIO()
+        libro.save(salida)
+        archivo = salida.getvalue()
+
+        self.assertEqual(mandar("/api/importar", archivo, self.entrar()).status_code, 403)
+        r = mandar("/api/importar/revisar", archivo).json()
+        self.assertEqual((r["nuevos"], r["existentes"], r["errores"]),
+                         (["Galletas de avena", "Nuez"], ["Jabón de barra 400 g"], []))
+        self.assertEqual(mandar("/api/importar", archivo).json(), {"importados": 2, "omitidos": 1})
+        self.assertEqual(self.producto("901")["existencia"], "2.500")
+        self.assertEqual(self.producto("7501000000001")["precio"], "22.50")
+
+        hoja.cell(2, 3, "litro")
+        hoja.cell(3, 1, "Otro nuevo")
+        hoja.cell(3, 9, "902")
+        salida = io.BytesIO()
+        libro.save(salida)
+        r = mandar("/api/importar/revisar", salida.getvalue()).json()
+        self.assertEqual([e["fila"] for e in r["errores"]], [2])
+        self.assertEqual(mandar("/api/importar", salida.getvalue()).status_code, 422)
+        self.assertEqual(self.api.get("/api/productos", params={"q": "902"}).json(), [])
+        self.assertEqual(mandar("/api/importar", b"no es excel").status_code, 422)
+        otro = Workbook()
+        otro.active.append(["Producto"])
+        salida = io.BytesIO()
+        otro.save(salida)
+        self.assertEqual(mandar("/api/importar", salida.getvalue()).status_code, 422)
+
+    def test_nombre_y_codigo_de_recuperacion(self):
+        dueno = self.entrar(1, "1111")
+        self.api.put("/api/tienda", headers=dueno, json={"nombre": "La Esquina"})
+        self.assertEqual(self.api.get("/api/tienda").json(), {"nombre": "La Esquina", "con_codigo": False})
+        self.assertTrue(self.api.get("/api/resumen", headers=dueno).json()["mensaje"].startswith("La Esquina\n"))
+        codigo = self.api.post("/api/tienda/codigo", headers=dueno, json={"pin_dueno": "1111"}).json()["codigo"]
+
+        pedido = {"codigo": "AAAA-AAAA-AAAA", "usuario_id": 1, "pin": "7777"}
+        self.assertEqual(self.api.post("/api/recuperar", json=pedido).status_code, 403)
+        pedido["codigo"] = codigo.lower().replace("-", " ")
+        self.assertEqual(self.api.post("/api/recuperar", json={**pedido, "usuario_id": 2}).status_code, 404)
+        r = self.api.post("/api/recuperar", json=pedido)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertNotEqual(r.json()["codigo"], codigo)
+        self.entrar(1, "7777")
+        self.assertEqual(self.api.get("/api/resumen", headers=dueno).status_code, 401)
+        self.assertEqual(self.api.post("/api/recuperar", json=pedido).status_code, 403)
 
 
 if __name__ == "__main__":

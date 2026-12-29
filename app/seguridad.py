@@ -53,5 +53,8 @@ class Sesiones:
         for token in [t for t, u in self._tokens.items() if u == usuario_id and t != menos]:
             del self._tokens[token]
 
+    def desbloquear(self, usuario_id):
+        self._fallos.pop(usuario_id, None)
+
     def salir(self, token):
         self._tokens.pop(token, None)

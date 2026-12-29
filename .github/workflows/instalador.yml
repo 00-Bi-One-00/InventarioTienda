@@ -6,8 +6,9 @@ on:
     branches: [instalador]
     tags: ["v*"]
 
+# `contents: write` solo se usa al publicar una versión (etiqueta v*).
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   instalador:
@@ -35,7 +36,8 @@ jobs:
             choco install innosetup -y --no-progress
             $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" | Select-Object -First 1
           }
-          & $iscc instalador\tienda.iss
+          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "1.0.0" }
+          & $iscc "/DVersion=$version" instalador\tienda.iss
           if ($LASTEXITCODE -ne 0) { throw "Falló Inno Setup" }
       - name: Instalar y probar lo instalado
         run: |
@@ -46,3 +48,8 @@ jobs:
           name: Instalar-ControlTienda
           path: dist/Instalar-ControlTienda.exe
           if-no-files-found: error
+      - name: Publicar en la página de versiones
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME dist/Instalar-ControlTienda.exe --title "Versión $env:GITHUB_REF_NAME" --notes-file instalador/notas-version.md

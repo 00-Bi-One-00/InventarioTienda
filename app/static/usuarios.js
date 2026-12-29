@@ -12,12 +12,13 @@ $("form-inicial").onsubmit = seguro(async () => {
   if (estado.enviando) return;
   estado.enviando = true;
   try {
-    await api("/api/configurar", { metodo: "POST",
-      datos: { nombre, pin, ejemplos: $("inicial-ejemplos").checked } });
+    const { codigo } = await api("/api/configurar", { metodo: "POST",
+      datos: { nombre, pin, ejemplos: $("inicial-ejemplos").checked, tienda: $("inicial-tienda").value } });
+    await ponerNombreTienda();
     const [dueno] = await api("/api/usuarios");
     guardarSesion(await api("/api/sesion", { metodo: "POST", datos: { usuario_id: dueno.id, pin } }));
     $("form-inicial").reset();
-    await entrarAVender();
+    mostrarCodigo(codigo, entrarAVender);
   } finally {
     estado.enviando = false;
   }

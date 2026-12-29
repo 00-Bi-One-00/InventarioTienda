@@ -204,6 +204,7 @@ let categoriaElegida = "";
 let ajustando = null;
 
 async function mostrarInventario() {
+  $("inventario-importar").hidden = estado.usuario?.rol !== "dueno";
   exigirPin();
   existencias = await api("/api/inventario");
   const cuantos = (e) => existencias.filter((p) => p.estado === e).length;

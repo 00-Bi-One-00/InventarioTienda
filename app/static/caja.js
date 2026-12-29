@@ -182,6 +182,7 @@ for (const boton of document.querySelectorAll("[data-ir]")) {
 }
 
 seguro(async () => {
+  await ponerNombreTienda();
   const guardado = sessionStorage.getItem("usuario");
   if (guardado) {
     estado.usuario = JSON.parse(guardado);

@@ -164,6 +164,7 @@ class PrimerUsuario(Entrada):
     nombre: str = Field(min_length=1, max_length=30)
     pin: str = Field(pattern=r"^\d{4}$")
     ejemplos: bool = False
+    tienda: str = Field(default="", max_length=40)
 
 
 class UsuarioDatos(Entrada):
@@ -172,3 +173,17 @@ class UsuarioDatos(Entrada):
     # Vacío al editar: se conserva el PIN que ya tiene.
     pin: str | None = Field(default=None, pattern=r"^\d{4}$")
     activo: bool = True
+
+
+class NombreTienda(Entrada):
+    nombre: str = Field(max_length=40)
+
+
+class CodigoNuevo(Entrada):
+    pin_dueno: str = Field(pattern=r"^\d{4}$")
+
+
+class RecuperarPin(Entrada):
+    codigo: str = Field(min_length=1, max_length=40)
+    usuario_id: int
+    pin: str = Field(pattern=r"^\d{4}$")

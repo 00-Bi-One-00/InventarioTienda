@@ -5,7 +5,7 @@ que se enviará por Telegram.
 """
 from datetime import date, timedelta
 
-from . import inventario, notas
+from . import inventario, notas, tienda_datos
 from .conversiones import cantidad, importe, pesos
 
 URGENCIA = {"Agotado": "Urgente", "Crítico": "Alta", "Bajo": "Media"}
@@ -59,10 +59,12 @@ def lista_compras(con, vendidos):
     return filas
 
 
-def mensaje(filas, hoy, pendientes=()):
+def mensaje(filas, hoy, pendientes=(), tienda=None):
     """El texto de la lista, para el próximo sábado."""
     sabado = hoy + timedelta(days=(5 - hoy.weekday()) % 7)
     partes = [f"Lista de compras - sábado {sabado:%d/%m}"]
+    if tienda and tienda != tienda_datos.NOMBRE_INICIAL:
+        partes.insert(0, tienda)
     if not filas:
         partes.append("No hace falta comprar nada.")
     for urgencia, titulo in (("Urgente", "URGENTE (agotado)"), ("Alta", "ALTA (quedan muy pocos)"),
@@ -106,5 +108,5 @@ def semana(con, hoy=None):
         "mas_vendidos": [{"nombre": nombres[i][0], "unidad": nombres[i][1], "cantidad": cantidad(c)}
                          for i, c in top],
         "notas": [n["texto"] for n in pendientes],
-        "mensaje": mensaje(filas, hoy, pendientes),
+        "mensaje": mensaje(filas, hoy, pendientes, tienda_datos.nombre(con)),
     }

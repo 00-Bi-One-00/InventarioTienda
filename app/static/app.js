@@ -68,7 +68,7 @@ const seguro = (accion) => async (evento) => {
 
 function mostrar(vista) {
   $("aviso").hidden = true;
-  for (const id of ["vista-acceso", "vista-inicial", "vista-caja", "vista-ventas", "vista-fiado", "vista-corte", "vista-efectivo",
+  for (const id of ["vista-acceso", "vista-inicial", "vista-recuperar", "vista-codigo", "vista-importar", "vista-caja", "vista-ventas", "vista-fiado", "vista-corte", "vista-efectivo",
     "vista-entradas", "vista-inventario", "vista-precios", "vista-producto",
     "vista-devoluciones", "vista-dashboard", "vista-ajustes", "vista-notas"]) $(id).hidden = id !== vista;
 }
@@ -103,6 +103,7 @@ async function mostrarAcceso() {
   }
   mostrar("vista-acceso");
   ponerPin("");
+  await ponerNombreTienda();
   const usuarios = await api("/api/usuarios");
   if (!usuarios.some((u) => u.id === estado.elegido)) estado.elegido = usuarios[0]?.id;
   const marcar = () => {

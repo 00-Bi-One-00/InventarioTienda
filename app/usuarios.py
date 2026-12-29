@@ -3,7 +3,7 @@ import sqlite3
 
 from fastapi import HTTPException
 
-from . import cargar_datos, db
+from . import cargar_datos, db, tienda_datos
 
 
 def _nombre(texto):
@@ -18,7 +18,9 @@ def falta_configurar(con):
 
 
 def configurar(con, datos):
-    """Crea la primera cuenta. Solo funciona mientras no exista ningún usuario."""
+    """Crea la primera cuenta y devuelve el código de recuperación.
+
+    Solo funciona mientras no exista ningún usuario."""
     nombre = _nombre(datos.nombre)
     con.execute("BEGIN IMMEDIATE")
     try:
@@ -29,10 +31,13 @@ def configurar(con, datos):
                     (nombre, hash_, sal))
         if datos.ejemplos:
             cargar_datos.cargar_catalogo(con)
+        tienda_datos.guardar_nombre(con, datos.tienda)
+        codigo = tienda_datos.nuevo_codigo(con)
     except Exception:
         con.rollback()
         raise
     con.commit()
+    return codigo
 
 
 def lista(con):

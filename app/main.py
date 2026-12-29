@@ -5,12 +5,12 @@ import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Response
+from fastapi import Body, Depends, FastAPI, HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 
 from . import caja as cortes
-from . import db, devoluciones, espera, fiado, inventario, notas, respaldo, resumen, telegram, usuarios as cuentas, ventas
+from . import db, devoluciones, espera, fiado, importar, inventario, notas, respaldo, resumen, telegram, tienda_datos, usuarios as cuentas, ventas
 from .conversiones import a_centavos, cantidad, pesos
 from .esquemas import (Abono, Ajuste, AperturaCaja, CambiosPrecio, Cancelacion, CierreCaja,
                        ClienteNuevo, Devolucion,
@@ -18,9 +18,11 @@ from .esquemas import (Abono, Ajuste, AperturaCaja, CambiosPrecio, Cancelacion, 
                        RespaldoAjustes, Restauracion,
                        NotaNueva, NotaEstado,
                        PrimerUsuario, UsuarioDatos,
+                       CodigoNuevo, NombreTienda, RecuperarPin,
                        TicketEnEspera, TelegramChat, TelegramClave, VentaNueva)
 from .seguridad import Sesiones
 
+EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 PANTALLAS = Path(__file__).resolve().parent / "static"
 bearer = HTTPBearer(auto_error=False, description="Token que entrega POST /api/sesion")
 
@@ -44,6 +46,7 @@ def crear_app(ruta_bd=db.RUTA_BD):
 
     app = FastAPI(title="Inventario y ventas", lifespan=ciclo)
     sesiones = Sesiones()
+    recuperacion = tienda_datos.Recuperacion()
 
     if Path(ruta_bd).exists():
         con = db.conectar(ruta_bd)
@@ -93,8 +96,47 @@ def crear_app(ruta_bd=db.RUTA_BD):
 
     @app.post("/api/configurar", status_code=201)
     def configurar(datos: PrimerUsuario, con=Depends(conexion)):
-        cuentas.configurar(con, datos)
-        return {"necesaria": False}
+        return {"necesaria": False, "codigo": cuentas.configurar(con, datos)}
+
+    @app.get("/api/tienda")
+    def ver_tienda(con=Depends(conexion)):
+        return tienda_datos.ver(con)
+
+    @app.put("/api/tienda")
+    def cambiar_tienda(datos: NombreTienda, usuario=Depends(dueno_requerido),
+                       con=Depends(conexion)):
+        with con:
+            tienda_datos.guardar_nombre(con, datos.nombre)
+        return tienda_datos.ver(con)
+
+    @app.post("/api/tienda/codigo", status_code=201)
+    def generar_codigo(datos: CodigoNuevo, usuario=Depends(dueno_requerido),
+                       con=Depends(conexion)):
+        revisar_pin_dueno(con, datos.pin_dueno)
+        with con:
+            return {"codigo": tienda_datos.nuevo_codigo(con)}
+
+    @app.post("/api/recuperar")
+    def recuperar(datos: RecuperarPin, con=Depends(conexion)):
+        codigo = recuperacion.cambiar_pin(con, datos.codigo, datos.usuario_id, datos.pin)
+        sesiones.cerrar_de(datos.usuario_id)
+        sesiones.desbloquear(datos.usuario_id)
+        return {"codigo": codigo}
+
+    @app.get("/api/importar/plantilla")
+    def plantilla_excel():
+        return Response(importar.plantilla(), media_type=EXCEL, headers={
+            "Content-Disposition": 'attachment; filename="plantilla-productos.xlsx"'})
+
+    @app.post("/api/importar/revisar")
+    def revisar_excel(archivo: bytes = Body(media_type="application/octet-stream"),
+                      usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        return importar.revisar(con, archivo)
+
+    @app.post("/api/importar", status_code=201)
+    def importar_excel(archivo: bytes = Body(media_type="application/octet-stream"),
+                       usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        return importar.importar(con, archivo, usuario)
 
     @app.get("/api/admin/usuarios")
     def ver_cuentas(usuario=Depends(dueno_requerido), con=Depends(conexion)):

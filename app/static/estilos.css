@@ -352,3 +352,9 @@ ul.notas li button { flex: none; }
 #form-inicial { max-width: 440px; }
 label.casilla { display: flex; align-items: center; gap: 10px; font-weight: 400; }
 label.casilla input { width: 20px; height: 20px; flex: none; }
+
+/* Recuperación e importación */
+.formulario.angosto { max-width: 440px; }
+#codigo-texto { font-size: 28px; letter-spacing: 2px; text-align: center; user-select: all; }
+#importar-resultado[hidden], #olvide-pin[hidden], #inventario-importar[hidden] { display: none; }
+#importar-archivo { padding: 8px 12px; height: auto; }
