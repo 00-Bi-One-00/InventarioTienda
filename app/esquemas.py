@@ -158,3 +158,17 @@ class NotaNueva(Entrada):
 
 class NotaEstado(Entrada):
     hecha: bool
+
+
+class PrimerUsuario(Entrada):
+    nombre: str = Field(min_length=1, max_length=30)
+    pin: str = Field(pattern=r"^\d{4}$")
+    ejemplos: bool = False
+
+
+class UsuarioDatos(Entrada):
+    nombre: str = Field(min_length=1, max_length=30)
+    rol: Literal["dueno", "vendedor"]
+    # Vacío al editar: se conserva el PIN que ya tiene.
+    pin: str | None = Field(default=None, pattern=r"^\d{4}$")
+    activo: bool = True

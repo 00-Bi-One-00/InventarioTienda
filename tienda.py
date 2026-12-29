@@ -9,7 +9,7 @@ import webbrowser
 
 import uvicorn
 
-from app import cargar_datos, db
+from app import db
 
 PUERTO = 8765
 DIRECCION = f"http://127.0.0.1:{PUERTO}"
@@ -24,7 +24,7 @@ def ya_esta_abierto():
 
 
 def preparar_datos():
-    """La primera vez crea la base con el catálogo de prueba."""
+    """La primera vez crea la base vacía; la pantalla pide crear la cuenta del dueño."""
     if db.RUTA_BD.exists():
         return
     db.RUTA_BD.parent.mkdir(parents=True, exist_ok=True)
@@ -33,8 +33,6 @@ def preparar_datos():
     nueva.unlink(missing_ok=True)
     con = db.conectar(nueva)
     db.crear_esquema(con)
-    with con:
-        cargar_datos.cargar(con)
     con.close()
     nueva.rename(db.RUTA_BD)
 

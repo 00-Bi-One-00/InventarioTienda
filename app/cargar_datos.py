@@ -27,7 +27,11 @@ def cargar(con):
         hash_, sal = db.cifrar_pin(pin)
         con.execute("INSERT INTO usuarios (nombre, rol, pin_hash, pin_sal) VALUES (?,?,?,?)",
                     (nombre, rol, hash_, sal))
+    cargar_catalogo(con)
 
+
+def cargar_catalogo(con):
+    """Los productos de ejemplo, sin usuarios."""
     with open(CATALOGO, encoding="utf-8", newline="") as archivo:
         for fila in csv.DictReader(archivo):
             con.execute("INSERT OR IGNORE INTO categorias (nombre) VALUES (?)", (fila["categoria"],))

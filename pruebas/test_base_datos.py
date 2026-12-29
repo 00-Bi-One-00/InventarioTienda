@@ -42,10 +42,12 @@ class BaseDatosTest(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.con.execute("DELETE FROM movimientos_inventario")
 
-    def test_maximo_cinco_usuarios(self):
-        with self.assertRaises(sqlite3.IntegrityError):
-            self.con.execute("""INSERT INTO usuarios (nombre, rol, pin_hash, pin_sal)
-                                VALUES ('Sexto', 'vendedor', x'00', x'00')""")
+    def test_ya_no_hay_limite_de_cinco_usuarios(self):
+        self.con.execute("""CREATE TRIGGER usuarios_maximo_alta BEFORE INSERT ON usuarios
+                            BEGIN SELECT RAISE(ABORT, 'límite anterior'); END""")
+        db.actualizar_esquema(self.con)
+        self.con.execute("""INSERT INTO usuarios (nombre, rol, pin_hash, pin_sal)
+                            VALUES ('Sexto', 'vendedor', x'00', x'00')""")
 
     def test_solo_una_caja_abierta(self):
         self.turno()

@@ -48,5 +48,10 @@ class Sesiones:
             raise HTTPException(401, "La sesión no es válida. Vuelve a entrar con tu PIN.")
         return usuario
 
+    def cerrar_de(self, usuario_id, menos=None):
+        """Cierra las sesiones de un usuario, por ejemplo al cambiarle el PIN."""
+        for token in [t for t, u in self._tokens.items() if u == usuario_id and t != menos]:
+            del self._tokens[token]
+
     def salir(self, token):
         self._tokens.pop(token, None)

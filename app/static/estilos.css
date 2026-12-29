@@ -346,3 +346,9 @@ ul.notas li div { min-width: 0; overflow-wrap: anywhere; display: flex; flex-dir
 ul.notas li button { flex: none; }
 #notas-hechas-caja[hidden], #notas-resumen-caja[hidden] { display: none; }
 #notas-resumen { margin: 8px 0 0; padding-left: 20px; line-height: 1.6; }
+
+/* Cuenta inicial y usuarios */
+.formulario { width: 100%; align-items: stretch; }
+#form-inicial { max-width: 440px; }
+label.casilla { display: flex; align-items: center; gap: 10px; font-weight: 400; }
+label.casilla input { width: 20px; height: 20px; flex: none; }

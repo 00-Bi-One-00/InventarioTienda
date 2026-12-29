@@ -10,13 +10,14 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 
 from . import caja as cortes
-from . import db, devoluciones, espera, fiado, inventario, notas, respaldo, resumen, telegram, ventas
+from . import db, devoluciones, espera, fiado, inventario, notas, respaldo, resumen, telegram, usuarios as cuentas, ventas
 from .conversiones import a_centavos, cantidad, pesos
 from .esquemas import (Abono, Ajuste, AperturaCaja, CambiosPrecio, Cancelacion, CierreCaja,
                        ClienteNuevo, Devolucion,
                        EntradaMercancia, MovimientoEfectivo, PinEntrada, ProductoDatos,
                        RespaldoAjustes, Restauracion,
                        NotaNueva, NotaEstado,
+                       PrimerUsuario, UsuarioDatos,
                        TicketEnEspera, TelegramChat, TelegramClave, VentaNueva)
 from .seguridad import Sesiones
 
@@ -85,6 +86,32 @@ def crear_app(ruta_bd=db.RUTA_BD):
         if usuario["rol"] != "dueno":
             raise HTTPException(403, "Solo el dueño puede entrar aquí o hacer este cambio")
         return usuario
+
+    @app.get("/api/configurar")
+    def ver_configurar(con=Depends(conexion)):
+        return {"necesaria": cuentas.falta_configurar(con)}
+
+    @app.post("/api/configurar", status_code=201)
+    def configurar(datos: PrimerUsuario, con=Depends(conexion)):
+        cuentas.configurar(con, datos)
+        return {"necesaria": False}
+
+    @app.get("/api/admin/usuarios")
+    def ver_cuentas(usuario=Depends(dueno_requerido), con=Depends(conexion)):
+        return cuentas.lista(con)
+
+    @app.post("/api/admin/usuarios", status_code=201)
+    def crear_cuenta(datos: UsuarioDatos, usuario=Depends(dueno_requerido),
+                     con=Depends(conexion)):
+        return cuentas.crear(con, datos)
+
+    @app.put("/api/admin/usuarios/{usuario_id}")
+    def editar_cuenta(usuario_id: int, datos: UsuarioDatos, usuario=Depends(dueno_requerido),
+                      token=Depends(token_opcional), con=Depends(conexion)):
+        resultado = cuentas.editar(con, usuario_id, datos)
+        if datos.pin:
+            sesiones.cerrar_de(usuario_id, menos=token)
+        return resultado
 
     @app.get("/api/usuarios")
     def usuarios(con=Depends(conexion)):

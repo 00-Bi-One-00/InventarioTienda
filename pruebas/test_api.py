@@ -64,7 +64,7 @@ class ApiTest(unittest.TestCase):
         rapidos = self.api.get("/api/productos", params={"rapidos": True}).json()
         self.assertEqual(rapidos[0]["codigo_corto"], "101")
         self.assertTrue(all(p["codigo_corto"] for p in rapidos))
-        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js", "/devoluciones.js", "/dashboard.js", "/ajustes.js", "/notas.js",
+        for ruta in ("/", "/app.js", "/fiado.js", "/caja.js", "/inventario.js", "/devoluciones.js", "/dashboard.js", "/ajustes.js", "/notas.js", "/usuarios.js",
                      "/estilos.css",
                      "/fuentes/inter-latin-400-normal.woff2"):
             self.assertEqual(self.api.get(ruta).status_code, 200, ruta)
@@ -399,6 +399,38 @@ class ApiTest(unittest.TestCase):
         db.actualizar_esquema(con)
         self.assertEqual(con.execute("SELECT COUNT(*) FROM notas").fetchone()[0], 0)
         con.close()
+
+    def test_primer_arranque(self):
+        ruta = self.ruta.parent / "vacia.db"
+        con = db.conectar(ruta)
+        db.crear_esquema(con)
+        con.close()
+        with TestClient(crear_app(ruta)) as api:
+            self.assertTrue(api.get("/api/configurar").json()["necesaria"])
+            datos = {"nombre": " Ana ", "pin": "4321", "ejemplos": False}
+            self.assertEqual(api.post("/api/configurar", json=datos).status_code, 201)
+            self.assertEqual(api.post("/api/configurar", json=datos).status_code, 409)
+            self.assertEqual(api.get("/api/usuarios").json(), [{"id": 1, "nombre": "Ana", "rol": "dueno"}])
+            self.assertEqual(api.get("/api/productos", params={"rapidos": True}).json(), [])
+
+    def test_administrar_usuarios(self):
+        dueno, vendedor = self.entrar(1, "1111"), self.entrar()
+        self.assertEqual(self.api.get("/api/admin/usuarios", headers=vendedor).status_code, 403)
+        nuevo = {"nombre": "Beto", "rol": "vendedor", "pin": "6666"}
+        r = self.api.post("/api/admin/usuarios", headers=dueno, json=nuevo)
+        self.assertEqual(r.status_code, 201, r.text)
+        self.assertEqual(self.api.post("/api/admin/usuarios", headers=dueno, json=nuevo).status_code, 409)
+
+        rosa = {"nombre": "Rosa", "rol": "vendedor", "pin": "9999"}
+        self.api.put("/api/admin/usuarios/2", headers=dueno, json=rosa)
+        self.assertEqual(self.api.get("/api/notas", headers=vendedor).status_code, 401)
+        vendedor = self.entrar(2, "9999")
+        self.api.put("/api/admin/usuarios/2", headers=dueno, json={**rosa, "pin": None, "activo": False})
+        self.assertEqual(self.api.get("/api/notas", headers=vendedor).status_code, 401)
+
+        yo = {"nombre": "Don Pedro", "rol": "vendedor", "activo": True}
+        self.assertEqual(self.api.put("/api/admin/usuarios/1", headers=dueno, json=yo).status_code, 409)
+        self.assertEqual(self.api.get("/api/admin/usuarios", headers=dueno).status_code, 200)
 
 
 if __name__ == "__main__":

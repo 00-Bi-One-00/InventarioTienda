@@ -18,6 +18,7 @@ async function mostrarAjustes() {
   $("telegram-chats").replaceChildren();
   $("telegram-clave").value = "";
   $("restaurar").hidden = true;
+  await cargarCuentasDeUsuario();
   pintarRespaldo(await api("/api/respaldo"));
   mostrar("vista-ajustes");
 }

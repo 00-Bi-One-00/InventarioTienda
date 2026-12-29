@@ -51,6 +51,7 @@ El programa instalado guarda la base de datos en
 - `app/ventas.py`: reglas de venta.
 - `app/resumen.py`: resumen semanal y lista de compras.
 - `app/telegram.py`: envío de la lista por Telegram.
+- `app/usuarios.py`: cuenta del dueño al primer arranque y administración de usuarios.
 - `app/notas.py`: notas y pendientes que se agregan a la lista de compras.
 - `app/respaldo.py`: respaldo diario y recuperación (copias en `datos/respaldos`,
   USB o Google Drive; la clave de Telegram no se copia).
@@ -65,4 +66,5 @@ El programa instalado guarda la base de datos en
 - La base de datos (`*.db`) no se sube a Git.
 - La clave del bot de Telegram se guarda en la base de datos; se escribe en
   la pantalla Ajustes y nunca se sube a Git.
-- Los PIN de prueba se cambian antes de instalar en la tienda.
+- El programa instalado no trae usuarios: al abrirlo pide crear la cuenta del
+  dueño. Los PIN de prueba solo existen en la base de desarrollo.

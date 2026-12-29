@@ -68,7 +68,7 @@ const seguro = (accion) => async (evento) => {
 
 function mostrar(vista) {
   $("aviso").hidden = true;
-  for (const id of ["vista-acceso", "vista-caja", "vista-ventas", "vista-fiado", "vista-corte", "vista-efectivo",
+  for (const id of ["vista-acceso", "vista-inicial", "vista-caja", "vista-ventas", "vista-fiado", "vista-corte", "vista-efectivo",
     "vista-entradas", "vista-inventario", "vista-precios", "vista-producto",
     "vista-devoluciones", "vista-dashboard", "vista-ajustes", "vista-notas"]) $(id).hidden = id !== vista;
 }
@@ -94,6 +94,13 @@ function ponerPin(pin) {
 }
 
 async function mostrarAcceso() {
+  // La primera vez no hay nadie: se crea la cuenta del dueño.
+  if ((await api("/api/configurar")).necesaria) {
+    cerrarSesion();
+    mostrar("vista-inicial");
+    $("inicial-nombre").focus();
+    return;
+  }
   mostrar("vista-acceso");
   ponerPin("");
   const usuarios = await api("/api/usuarios");

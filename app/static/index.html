@@ -12,6 +12,7 @@
   <script src="dashboard.js" defer></script>
   <script src="ajustes.js" defer></script>
   <script src="notas.js" defer></script>
+  <script src="usuarios.js" defer></script>
   <script src="caja.js" defer></script>
 </head>
 <body>
@@ -45,6 +46,24 @@
         <button class="principal grande">Entrar</button>
       </form>
     </div>
+  </section>
+
+  <section id="vista-inicial" class="centrada" hidden>
+    <div class="encabezado">
+      <h1>Bienvenido</h1>
+      <p>Crea la cuenta del dueño. Con ella se administran los demás usuarios.</p>
+    </div>
+    <form id="form-inicial" class="tarjeta formulario">
+      <label for="inicial-nombre">Tu nombre</label>
+      <input id="inicial-nombre" maxlength="30" autocomplete="off">
+      <label for="inicial-pin">PIN de 4 dígitos</label>
+      <input id="inicial-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+      <label for="inicial-pin2">Repite el PIN</label>
+      <input id="inicial-pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+      <label class="casilla"><input id="inicial-ejemplos" type="checkbox"> Cargar productos de ejemplo, para practicar</label>
+      <span class="tenue">Anota tu PIN. Si el único dueño lo olvida, no hay forma de recuperarlo.</span>
+      <button type="submit" class="principal grande">Crear cuenta</button>
+    </form>
   </section>
 
   <section id="vista-caja" class="centrada" hidden>
@@ -547,6 +566,7 @@
         <div class="fila-botones">
           <button type="button" data-panel="panel-respaldo" class="activo">Respaldo</button>
           <button type="button" data-panel="panel-telegram">Aviso por Telegram</button>
+          <button type="button" data-panel="panel-usuarios">Usuarios</button>
         </div>
       </div>
       <div id="panel-respaldo" class="panel">
@@ -579,6 +599,20 @@
           <input id="restaurar-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
           <div class="fila-botones"><button type="button" id="restaurar-cancelar">No restaurar</button><button type="button" id="restaurar-ok" class="peligro">Restaurar</button></div>
         </div>
+      </div>
+      <div id="panel-usuarios" class="panel" hidden>
+        <p class="tenue">Quién puede entrar al programa. Dar de baja a alguien no borra sus ventas.</p>
+        <div class="tarjeta"><ul id="lista-cuentas" class="notas"></ul></div>
+        <form id="form-cuenta" class="tarjeta formulario">
+          <h2 id="cuenta-titulo">Nuevo usuario</h2>
+          <label for="cuenta-nombre">Nombre</label>
+          <input id="cuenta-nombre" maxlength="30" autocomplete="off">
+          <label for="cuenta-rol">Permisos</label>
+          <select id="cuenta-rol"><option value="vendedor">Vendedor</option><option value="dueno">Dueño (administrador)</option></select>
+          <label for="cuenta-pin">PIN de 4 dígitos</label>
+          <input id="cuenta-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">
+          <div class="fila-botones"><button type="submit" class="principal">Guardar usuario</button><button type="button" id="cuenta-cancelar" hidden>Cancelar</button></div>
+        </form>
       </div>
       <div id="panel-telegram" class="panel" hidden>
         <p class="tenue">La lista de compras se envía los viernes a las 6 pm. Si la computadora está apagada a esa hora, se envía al encenderla, hasta el sábado a las 12.</p>

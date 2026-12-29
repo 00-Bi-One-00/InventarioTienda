@@ -13,14 +13,6 @@ CREATE TABLE usuarios (
     activo    INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1))
 );
 
-CREATE TRIGGER usuarios_maximo_alta BEFORE INSERT ON usuarios
-WHEN NEW.activo = 1 AND (SELECT COUNT(*) FROM usuarios WHERE activo = 1) >= 5
-BEGIN SELECT RAISE(ABORT, 'Solo se permiten 5 usuarios activos'); END;
-
-CREATE TRIGGER usuarios_maximo_cambio BEFORE UPDATE OF activo ON usuarios
-WHEN NEW.activo = 1 AND OLD.activo = 0 AND (SELECT COUNT(*) FROM usuarios WHERE activo = 1) >= 5
-BEGIN SELECT RAISE(ABORT, 'Solo se permiten 5 usuarios activos'); END;
-
 CREATE TABLE categorias (
     id      INTEGER PRIMARY KEY,
     nombre  TEXT NOT NULL UNIQUE

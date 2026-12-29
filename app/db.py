@@ -55,4 +55,7 @@ def actualizar_esquema(con):
     creado_en  TEXT NOT NULL,
     hecha_en   TEXT
 )""")
+    # Las bases anteriores limitaban a 5 usuarios.
+    con.execute("DROP TRIGGER IF EXISTS usuarios_maximo_alta")
+    con.execute("DROP TRIGGER IF EXISTS usuarios_maximo_cambio")
     con.commit()

@@ -5,12 +5,14 @@ $env:TIENDA_DATOS = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid())
 $env:TIENDA_SIN_NAVEGADOR = "1"
 $proceso = Start-Process $Programa -PassThru
 try {
-    $usuarios = $null
+    $listo = $false
     foreach ($intento in 1..60) {
-        try { $usuarios = Invoke-RestMethod http://127.0.0.1:8765/api/usuarios; break }
+        try { Invoke-RestMethod http://127.0.0.1:8765/api/configurar | Out-Null; $listo = $true; break }
         catch { Start-Sleep 1 }
     }
-    if (-not $usuarios) { throw "El programa no respondió" }
+    if (-not $listo) { throw "El programa no respondió" }
+    Invoke-RestMethod http://127.0.0.1:8765/api/configurar -Method Post `
+        -ContentType "application/json" -Body '{"nombre": "Prueba", "pin": "1111", "ejemplos": true}' | Out-Null
     $sesion = Invoke-RestMethod http://127.0.0.1:8765/api/sesion -Method Post `
         -ContentType "application/json" -Body '{"usuario_id": 1, "pin": "1111"}'
     $cabecera = @{ Authorization = "Bearer $($sesion.token)" }
