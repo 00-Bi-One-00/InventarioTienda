@@ -4,9 +4,8 @@ Punto de venta e inventario en español, pensado para que casi cualquier tienda
 pequeña pueda instalarlo y usarlo. Funciona en la computadora de la tienda, sin
 mensualidades y sin depender de internet para vender.
 
-Es un proyecto de portafolio. Su siguiente meta es trabajar en varios equipos:
-una computadora principal con el servidor y la base de datos, y otras cajas
-conectadas por la red local.
+Es un proyecto de portafolio. Trabaja en varios equipos: una computadora principal
+con el servidor y la base de datos, y otras cajas conectadas por la red local.
 
 ![Pantalla de ventas](docs/img/ventas.png)
 
@@ -27,34 +26,36 @@ conectadas por la red local.
 1. Descarga `Instalar-ControlTienda.exe` de la página de versiones (Releases).
 2. Ábrelo. Si Windows muestra "Windows protegió su PC", usa "Más información" y
    "Ejecutar de todas formas": el instalador no está firmado.
-3. La primera vez, escribe el nombre de la tienda y crea la cuenta del dueño.
-   Anota el código de recuperación.
-4. Carga tus productos en Inventario, "Importar desde Excel".
+3. Elige "Computadora principal" o "Caja adicional".
+4. En la principal, la primera vez, escribe el nombre de la tienda y crea la
+   cuenta del dueño. Anota el código de recuperación.
+5. Carga tus productos en Inventario, "Importar desde Excel".
 
-La ventana negra es el programa: se puede minimizar, pero si se cierra, se apaga.
-Los datos quedan en `%LOCALAPPDATA%\TiendaInventario`; actualizar o desinstalar
-no los borra.
+En la principal, el servidor corre sin ventana: cerrar la ventana de ventas no lo
+apaga. Los datos quedan en `%LOCALAPPDATA%\TiendaInventario`; actualizar o
+desinstalar no los borra.
 
 ## Cómo está hecho
 
-Python 3.13 con FastAPI, base de datos SQLite, y pantallas en HTML, CSS y
-JavaScript sin frameworks. El instalador se arma con PyInstaller e Inno Setup en
-GitHub Actions, que además corre las pruebas en Windows. Para publicar una
-versión: sube una etiqueta como `v1.0.0`.
+- Servidor: Python 3.13 con FastAPI, base de datos SQLite.
+- Pantallas: HTML, CSS y JavaScript sin frameworks.
+- Ventana: [Tauri](https://tauri.app) (Rust), que muestra las pantallas con WebView2.
+- Instalador: PyInstaller e Inno Setup, armado en GitHub Actions, que además corre
+  las pruebas en Windows. Para publicar una versión se sube una etiqueta `v1.1.0`.
 
 ## Varias cajas en la red local
 
 Una computadora principal guarda la base de datos. Las demás solo usan el
 navegador: no hay que instalarles nada.
 
-1. En la principal: Ajustes, "Equipos", activa el acceso por red y reinicia el programa.
+1. En la principal: Ajustes, "Equipos", activa el acceso por red.
 2. Si Windows pregunta por el firewall, permite el acceso en redes privadas.
-3. En la otra caja abre la dirección que muestra Ajustes, por ejemplo
-   `http://192.168.1.50:8765`.
-4. Genera un código en la principal y escríbelo en la otra caja.
+3. En la otra computadora instala como "Caja adicional" y escribe la dirección que
+   muestra Ajustes (también sirve abrirla en un navegador).
+4. Genera un código en la principal y escríbelo en la caja adicional.
 
 La conexión no va cifrada: úsalo solo en una red local de confianza y no abras el
-puerto a internet. Una ventana propia con Tauri está planeada.
+puerto a internet.
 
 # Para desarrollar
 
@@ -89,6 +90,9 @@ Sin token, la venta queda como "Venta rápida" (no permite precio especial).
 
 ## Contenido
 
+- `desktop/`: la ventana hecha con Tauri. `src-tauri/src/main.rs` es el código en
+  Rust y `ui/index.html` la página de conexión.
+- `tienda.py`: arranque del servidor instalado.
 - `app/schema.sql`: tablas y reglas.
 - `app/db.py`: conexión.
 - `app/main.py`: rutas de la API.

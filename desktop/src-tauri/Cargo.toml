@@ -1,0 +1,21 @@
+[package]
+name = "punto-de-venta"
+version = "1.1.0"
+edition = "2021"
+description = "Ventana del punto de venta"
+
+[[bin]]
+name = "PuntoDeVenta"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+# custom-protocol: las páginas de ../ui van dentro del ejecutable.
+tauri = { version = "2.13", features = ["custom-protocol"] }
+
+[profile.release]
+strip = true
+lto = true
+opt-level = "s"

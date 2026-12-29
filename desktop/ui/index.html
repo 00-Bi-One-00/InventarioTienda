@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Punto de venta</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: #f7f6f2; color: #1d1c1a; font-family: system-ui, sans-serif; }
+  main { width: min(420px, 90vw); display: flex; flex-direction: column; gap: 12px; text-align: center; }
+  input, button { font: inherit; height: 46px; border-radius: 10px; border: 1px solid #c9c5bb; padding: 0 12px; }
+  button { border: 0; background: #17663f; color: #fff; font-weight: 600; cursor: pointer; }
+  form { display: flex; flex-direction: column; gap: 12px; }
+  [hidden] { display: none; }
+  #error { color: #b42318; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Punto de venta</h1>
+  <p id="estado">Abriendo...</p>
+  <form id="conexion" hidden>
+    <label for="direccion">Dirección de la computadora principal</label>
+    <input id="direccion" autocomplete="off" placeholder="192.168.1.50">
+    <button>Conectar</button>
+  </form>
+  <p id="error" role="alert"></p>
+  <button id="reintentar" hidden>Intentar de nuevo</button>
+</main>
+<script>
+  const { invoke } = window.__TAURI__.core;
+  const $ = (id) => document.getElementById(id);
+
+  async function iniciar() {
+    $("error").textContent = "";
+    $("reintentar").hidden = true;
+    try {
+      const guardada = await invoke("iniciar");
+      // Si no navegó a las pantallas, es una caja adicional que falta conectar.
+      $("direccion").value = guardada;
+      $("estado").textContent = "Esta es una caja adicional.";
+      $("conexion").hidden = false;
+      if (guardada) $("error").textContent = "No responde la computadora principal. Revisa que esté encendida.";
+    } catch (error) {
+      $("estado").textContent = "";
+      $("error").textContent = error;
+      $("reintentar").hidden = false;
+    }
+  }
+
+  $("conexion").onsubmit = async (evento) => {
+    evento.preventDefault();
+    $("error").textContent = "";
+    $("estado").textContent = "Conectando...";
+    try {
+      await invoke("conectar", { direccion: $("direccion").value });
+    } catch (error) {
+      $("estado").textContent = "Esta es una caja adicional.";
+      $("error").textContent = error;
+    }
+  };
+  $("reintentar").onclick = iniciar;
+  iniciar();
+</script>
+</body>
+</html>

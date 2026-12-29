@@ -1,11 +1,13 @@
-"""Arranque del programa instalado en Windows: prepara los datos, abre el
-navegador y sirve las pantallas en esta computadora."""
+"""El programa que guarda los datos en la computadora principal.
+
+Corre sin ventana y sigue encendido aunque se cierre la ventana de ventas. Si
+el dueño activa o apaga el acceso por red, se reinicia solo para aplicarlo.
+"""
 import os
-import socket
+import sys
 import threading
 import time
 import urllib.request
-import webbrowser
 
 import uvicorn
 
@@ -37,42 +39,55 @@ def preparar_datos():
     nueva.rename(db.RUTA_BD)
 
 
-def abrir_navegador():
-    for _ in range(60):
-        try:
-            socket.create_connection(("127.0.0.1", PUERTO), timeout=1).close()
-            webbrowser.open(DIRECCION)
-            return
-        except OSError:
-            time.sleep(0.5)
+def anotar_en_archivo():
+    """Sin ventana no hay dónde escribir los avisos: van a un archivo."""
+    if sys.stdout is None or sys.stderr is None:
+        db.RUTA_BD.parent.mkdir(parents=True, exist_ok=True)
+        archivo = open(db.RUTA_BD.parent / "servidor.log", "a", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stderr = archivo
+
+
+def red_activa():
+    con = db.conectar()
+    try:
+        return equipos.red_activa(con)
+    finally:
+        con.close()
+
+
+def vigilar_red(servidor, en_red):
+    """Detiene el servidor cuando el ajuste cambia, para volver a arrancarlo."""
+    while not servidor.should_exit:
+        time.sleep(2)
+        if red_activa() != en_red:
+            servidor.should_exit = True
 
 
 def main():
-    con_navegador = not os.environ.get("TIENDA_SIN_NAVEGADOR")
+    anotar_en_archivo()
     if ya_esta_abierto():
-        if con_navegador:
-            webbrowser.open(DIRECCION)
         return
     preparar_datos()
     from app.main import app  # después de preparar los datos
-    print("Control de la tienda está funcionando.")
-    print(f"Si no se abrió solo, entra a {DIRECCION}")
-    print("No cierres esta ventana: al cerrarla se apaga el programa. Puedes minimizarla.")
-    if con_navegador:
-        threading.Thread(target=abrir_navegador, daemon=True).start()
-    con = db.conectar()
-    app.state.en_red = equipos.red_activa(con)
-    con.close()
-    # Solo se abre a la red si el dueño lo activó en Ajustes.
-    anfitrion = "0.0.0.0" if app.state.en_red else "127.0.0.1"
-    # Sin proxy_headers nadie puede fingir que es esta computadora.
-    uvicorn.run(app, host=anfitrion, port=PUERTO, log_level="warning", proxy_headers=False)
+
+    while True:
+        en_red = app.state.en_red = red_activa()
+        # Solo se abre a la red si el dueño lo activó en Ajustes. Sin
+        # proxy_headers nadie puede fingir que es esta computadora.
+        servidor = uvicorn.Server(uvicorn.Config(
+            app, host="0.0.0.0" if en_red else "127.0.0.1", port=PUERTO,
+            log_level="warning", proxy_headers=False, timeout_graceful_shutdown=3))
+        threading.Thread(target=vigilar_red, args=(servidor, en_red), daemon=True).start()
+        servidor.run()
+        # Si no fue por el ajuste (se apagó o falló el puerto), termina.
+        if red_activa() == en_red:
+            return
 
 
 if __name__ == "__main__":
     try:
         main()
-    except Exception as error:
-        print(f"No se pudo abrir el programa: {error}")
-        input("Presiona Enter para cerrar.")
+    except Exception:
+        import logging
+        logging.getLogger("uvicorn.error").exception("No se pudo abrir el programa")
         raise

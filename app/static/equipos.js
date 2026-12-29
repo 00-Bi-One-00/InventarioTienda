@@ -22,7 +22,7 @@ $("form-vincular").onsubmit = seguro(async () => {
 
 function pintarEquipos(r) {
   $("red-estado").textContent = (r.activa ? "Encendido." : "Apagado: solo se usa en esta computadora.")
-    + (r.reiniciar ? " Cierra la ventana del programa y ábrelo otra vez para aplicar el cambio." : "");
+    + (r.reiniciar ? " El cambio se aplica en unos segundos." : "");
   $("red-cambiar").textContent = r.activa ? "Apagar acceso por red" : "Activar acceso por red";
   $("red-cambiar").onclick = seguro(async () => {
     pintarEquipos(await api("/api/red", { metodo: "PUT", datos: { activa: !r.activa } }));

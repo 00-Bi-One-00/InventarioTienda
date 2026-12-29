@@ -13,7 +13,7 @@ permissions:
 jobs:
   instalador:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -22,9 +22,17 @@ jobs:
       - run: pip install -r requirements.txt -r requirements-dev.txt pyinstaller==6.22.3
       - name: Pruebas en Windows
         run: python -m unittest
-      - name: Empaquetar el programa
+      - name: Ventana con Tauri (Rust)
+        working-directory: desktop/src-tauri
+        env:
+          # Para no depender de que Windows tenga las bibliotecas de Visual C++.
+          RUSTFLAGS: "-C target-feature=+crt-static"
+        run: |
+          cargo test --release --locked
+          cargo build --release --locked
+      - name: Empaquetar el servidor
         run: >
-          pyinstaller --noconfirm --name ControlTienda --collect-submodules uvicorn
+          pyinstaller --noconfirm --noconsole --name ControlTienda --collect-submodules uvicorn
           --add-data "app/static;app/static" --add-data "app/schema.sql;app"
           --add-data "datos/catalogo_prueba.csv;datos" tienda.py
       - name: Probar el programa empaquetado
@@ -36,13 +44,17 @@ jobs:
             choco install innosetup -y --no-progress
             $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" | Select-Object -First 1
           }
-          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "1.0.0" }
+          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "1.1.0" }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile dist\MicrosoftEdgeWebview2Setup.exe
           & $iscc "/DVersion=$version" instalador\tienda.iss
           if ($LASTEXITCODE -ne 0) { throw "Falló Inno Setup" }
       - name: Instalar y probar lo instalado
         run: |
           Start-Process dist\Instalar-ControlTienda.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
-          ./instalador/probar.ps1 -Programa "$env:LOCALAPPDATA\Programs\ControlTienda\ControlTienda.exe"
+          $carpeta = "$env:LOCALAPPDATA\Programs\ControlTienda"
+          ./instalador/probar.ps1 -Programa "$carpeta\servidor\ControlTienda.exe"
+          ./instalador/probar-ventana.ps1 -Carpeta $carpeta
       - uses: actions/upload-artifact@v7
         with:
           name: Instalar-ControlTienda
