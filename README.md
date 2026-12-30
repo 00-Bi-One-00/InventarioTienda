@@ -43,21 +43,61 @@ desinstalar no los borra.
 - Instalador: PyInstaller e Inno Setup, armado en GitHub Actions, que además corre
   las pruebas en Windows. Para publicar una versión se sube una etiqueta `v1.1.0`.
 
-## Varias cajas en la red local
+## Red y seguridad
 
-Una computadora principal guarda la base de datos. Las demás solo usan el
-navegador: no hay que instalarles nada.
+```mermaid
+flowchart LR
+    subgraph LAN["Red local de la tienda"]
+        P["Computadora principal<br/>servidor TCP 8765 + SQLite<br/>ventana de ventas"]
+        C["Caja adicional<br/>ventana o navegador"]
+    end
+    C -- "HTTP, equipo vinculado + PIN" --> P
+    P -- "HTTPS 443, opcional" --> T["api.telegram.org"]
+```
+
+### Conectar otra caja
 
 1. En la principal: Ajustes, "Equipos", activa el acceso por red.
-2. Si Windows pregunta por el firewall, permite el acceso en redes privadas.
+2. Si Windows pregunta por el firewall, permite el acceso solo en redes privadas.
 3. En la otra computadora instala como "Caja adicional" y escribe la dirección que
-   muestra Ajustes (también sirve abrirla en un navegador).
+   muestra Ajustes. También sirve abrir esa dirección en un navegador.
 4. Genera un código en la principal y escríbelo en la caja adicional.
 
-La conexión no va cifrada: úsalo solo en una red local de confianza y no abras el
-puerto a internet.
+### Controles
 
-# Para desarrollar
+- La red viene apagada: el servidor solo escucha en `127.0.0.1`.
+- Cada caja se vincula con un código de un solo uso que vence en 10 minutos.
+- Respaldos, equipos y red solo se administran desde la computadora principal.
+- El bloqueo por PIN incorrecto dura cada vez el doble.
+- Se revisan las cabeceras `Host` y `Origin` (contra DNS rebinding y peticiones de
+  otras páginas), se envía una política de contenido (CSP) y se limita el tamaño
+  de cada petición.
+- La conexión **no va cifrada**: úsalo en una red de confianza, separada de la de
+  clientes, y no abras el puerto a internet.
+
+El detalle de riesgos y límites está en [SEGURIDAD.md](SEGURIDAD.md).
+
+### Cómo comprobarlo
+
+Con datos de prueba y solo en una red propia. `IP` es la dirección de la principal.
+
+| Prueba | Qué se espera |
+| --- | --- |
+| `nmap -p 8765 IP` con la red apagada | El puerto no aparece abierto |
+| `curl -i http://IP:8765/api/usuarios` desde un equipo sin vincular, con la red activada | `403` |
+| `curl -i -H "Host: otro.example" http://127.0.0.1:8765/api/usuarios` en la principal | `400` |
+| Capturar con Wireshark (`tcp.port == 8765`) al entrar desde otra caja | El PIN se ve en claro: es el límite de no usar HTTPS |
+
+## Laboratorio de pruebas
+
+El sistema se probó con virtualización, sin equipos físicos dedicados:
+
+- Anfitrión Debian con KVM/libvirt.
+- Máquinas virtuales con Windows 10 y Windows 11, comunicadas por la red virtual.
+- Instalación desde el instalador, roles de computadora principal y caja
+  adicional, vinculación y ventas desde ambas.
+- GitHub Actions compila, ejecuta las pruebas e instala el programa en un Windows
+  limpio antes de entregar el instalador.
 
 ## Dejar encendida la computadora principal
 
@@ -73,7 +113,14 @@ Además conviene:
   un reinicio, alguien tiene que iniciar sesión.
 - Usar un regulador o, mejor, un no-break.
 
-La seguridad y sus límites están en [SEGURIDAD.md](SEGURIDAD.md).
+## Créditos
+
+- Desarrollo (código, pruebas automáticas y revisión de seguridad): **Claude**,
+  asistente de IA de Anthropic.
+- Idea, requisitos, decisiones, laboratorio virtual y pruebas de uso:
+  [@00-Bi-One-00](https://github.com/00-Bi-One-00).
+
+# Para desarrollar
 
 ## Preparar en Debian (Python 3.13)
 
