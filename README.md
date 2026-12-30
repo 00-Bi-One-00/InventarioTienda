@@ -62,7 +62,7 @@ puerto a internet.
 ## Dejar encendida la computadora principal
 
 Windows puede quedarse encendido todo el día; lo que detiene al servidor es la
-suspensión o que se apague el equipo. Con "Usar otras cajas" activado, el
+suspensión o que se apague el equipo. Con el acceso por red activado, el
 programa pide a Windows que no se suspenda solo (la pantalla sí puede apagarse).
 Además conviene:
 
