@@ -11,7 +11,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 
 from . import caja as cortes
-from . import db, devoluciones, equipos, espera, fiado, importar, inventario, notas, respaldo, resumen, telegram, tienda_datos, usuarios as cuentas, ventas
+from . import db, devoluciones, equipos, espera, fiado, importar, inventario, notas, proteccion, respaldo, resumen, telegram, tienda_datos, usuarios as cuentas, ventas
 from .conversiones import a_centavos, cantidad, pesos
 from .esquemas import (Abono, Ajuste, AperturaCaja, CambiosPrecio, Cancelacion, CierreCaja,
                        ClienteNuevo, Devolucion,
@@ -91,6 +91,19 @@ def crear_app(ruta_bd=db.RUTA_BD):
             if motivo:
                 return JSONResponse({"detail": motivo}, status_code=403)
         return await call_next(request)
+
+    # Se registra después, así que se revisa antes que el permiso del equipo.
+    @app.middleware("http")
+    async def proteger(request, call_next):
+        rechazo = proteccion.motivo_de_rechazo(request.method, request.headers)
+        if rechazo:
+            respuesta = JSONResponse({"detail": rechazo[1]}, status_code=rechazo[0])
+        else:
+            respuesta = await call_next(request)
+        # La documentación de desarrollo carga archivos de internet.
+        if not request.url.path.startswith(("/docs", "/redoc")):
+            respuesta.headers.update(proteccion.CABECERAS)
+        return respuesta
 
     def conexion():
         if not Path(ruta_bd).exists():

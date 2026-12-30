@@ -11,7 +11,7 @@ import urllib.request
 
 import uvicorn
 
-from app import db, equipos
+from app import db, energia, equipos
 
 PUERTO = 8765
 DIRECCION = f"http://127.0.0.1:{PUERTO}"
@@ -72,6 +72,7 @@ def main():
 
     while True:
         en_red = app.state.en_red = red_activa()
+        energia.mantener_despierta(en_red)
         # Solo se abre a la red si el dueño lo activó en Ajustes. Sin
         # proxy_headers nadie puede fingir que es esta computadora.
         servidor = uvicorn.Server(uvicorn.Config(

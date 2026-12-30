@@ -59,6 +59,22 @@ puerto a internet.
 
 # Para desarrollar
 
+## Dejar encendida la computadora principal
+
+Windows puede quedarse encendido todo el día; lo que detiene al servidor es la
+suspensión o que se apague el equipo. Con "Usar otras cajas" activado, el
+programa pide a Windows que no se suspenda solo (la pantalla sí puede apagarse).
+Además conviene:
+
+- En Configuración, Sistema, Energía: poner "Suspender" en **Nunca** con el equipo conectado.
+- No cerrar la tapa (si es laptop) ni usar "Suspender" al final del día.
+- En Windows Update, definir las **horas activas** con el horario de la tienda.
+- Dejar marcado en el instalador "Encender el servidor al iniciar Windows". Tras
+  un reinicio, alguien tiene que iniciar sesión.
+- Usar un regulador o, mejor, un no-break.
+
+La seguridad y sus límites están en [SEGURIDAD.md](SEGURIDAD.md).
+
 ## Preparar en Debian (Python 3.13)
 
     sudo apt install python3-venv

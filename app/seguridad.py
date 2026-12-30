@@ -12,17 +12,19 @@ from . import db
 
 MAX_INTENTOS = 5
 BLOQUEO_SEGUNDOS = 60
+BLOQUEO_MAXIMO = 3600
 
 
 class Sesiones:
     def __init__(self):
         self._tokens = {}    # token -> id de usuario
-        self._fallos = {}    # id de usuario -> (intentos, bloqueado_hasta)
+        self._fallos = {}    # id de usuario -> (intentos, bloqueado_hasta, bloqueos)
 
     def entrar(self, con, usuario_id, pin):
-        intentos, hasta = self._fallos.get(usuario_id, (0, 0))
+        intentos, hasta, bloqueos = self._fallos.get(usuario_id, (0, 0, 0))
         if time.monotonic() < hasta:
-            raise HTTPException(429, "Demasiados intentos. Espera un minuto.")
+            minutos = int((hasta - time.monotonic()) // 60) + 1
+            raise HTTPException(429, f"Demasiados intentos. Espera {minutos} min.")
 
         usuario = con.execute("SELECT * FROM usuarios WHERE id = ? AND activo = 1",
                               (usuario_id,)).fetchone()
@@ -31,9 +33,11 @@ class Sesiones:
         if not correcto:
             intentos += 1
             if intentos >= MAX_INTENTOS:
-                self._fallos[usuario_id] = (0, time.monotonic() + BLOQUEO_SEGUNDOS)
+                # Cada bloqueo seguido dura el doble: 1, 2, 4... hasta una hora.
+                espera = min(BLOQUEO_SEGUNDOS * 2 ** bloqueos, BLOQUEO_MAXIMO)
+                self._fallos[usuario_id] = (0, time.monotonic() + espera, min(bloqueos + 1, 10))
             else:
-                self._fallos[usuario_id] = (intentos, 0)
+                self._fallos[usuario_id] = (intentos, 0, bloqueos)
             raise HTTPException(401, "PIN incorrecto")
 
         self._fallos.pop(usuario_id, None)

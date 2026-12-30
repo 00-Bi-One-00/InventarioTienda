@@ -24,7 +24,7 @@ class ApiTest(unittest.TestCase):
             cargar_datos.cargar(con)
         con.close()
         self.app = crear_app(self.ruta)
-        self.api = TestClient(self.app, client=("127.0.0.1", 50000))
+        self.api = TestClient(self.app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000))
         self.addCleanup(self.api.close)
 
     def entrar(self, usuario=2, pin="2222"):
@@ -166,7 +166,7 @@ class ApiTest(unittest.TestCase):
             con.execute("ALTER TABLE clientes DROP COLUMN creado_en")
             con.execute("INSERT INTO clientes (nombre, limite) VALUES ('Antiguo', 100)")
         con.close()
-        self.api = TestClient(crear_app(self.ruta), client=("127.0.0.1", 50000))
+        self.api = TestClient(crear_app(self.ruta), base_url="http://127.0.0.1", client=("127.0.0.1", 50000))
         self.addCleanup(self.api.close)
         sesion = self.entrar()
         cliente = self.api.get("/api/clientes", headers=sesion).json()[0]
@@ -408,7 +408,7 @@ class ApiTest(unittest.TestCase):
         con = db.conectar(ruta)
         db.crear_esquema(con)
         con.close()
-        with TestClient(crear_app(ruta), client=("127.0.0.1", 50000)) as api:
+        with TestClient(crear_app(ruta), base_url="http://127.0.0.1", client=("127.0.0.1", 50000)) as api:
             self.assertTrue(api.get("/api/configurar").json()["necesaria"])
             datos = {"nombre": " Ana ", "pin": "4321", "ejemplos": False}
             self.assertEqual(api.post("/api/configurar", json=datos).status_code, 201)
@@ -506,7 +506,7 @@ class ApiTest(unittest.TestCase):
 
     def test_otra_caja_en_la_red(self):
         dueno = self.entrar(1, "1111")
-        otra = TestClient(self.app, client=("192.168.1.20", 50000))
+        otra = TestClient(self.app, base_url="http://192.168.1.10", client=("192.168.1.20", 50000))
         self.addCleanup(otra.close)
         self.assertEqual(otra.get("/").status_code, 403)
         self.api.put("/api/red", headers=dueno, json={"activa": True})
@@ -539,6 +539,31 @@ class ApiTest(unittest.TestCase):
         self.api.post("/api/respaldo/restaurar", headers=dueno,
                       json={"nombre": copia, "pin_dueno": "1111"})
         self.assertEqual(otra.get("/api/usuarios").status_code, 403)
+
+    def test_rechaza_paginas_ajenas_y_pedidos_enormes(self):
+        self.assertEqual(self.api.get("/api/usuarios", headers={"Host": "malo.example"}).status_code, 400)
+        ajeno = {"Origin": "http://malo.example"}
+        self.assertEqual(self.api.post("/api/espera/1/retomar", headers=ajeno).status_code, 403)
+        propio = {"Origin": "http://127.0.0.1"}
+        self.assertEqual(self.api.post("/api/espera/999/retomar", headers=propio).status_code, 404)
+        self.assertEqual(self.api.post("/api/vincular", content=b"x" * 6_000_001).status_code, 413)
+        pagina = self.api.get("/")
+        self.assertIn("frame-ancestors 'none'", pagina.headers["content-security-policy"])
+
+    def test_cada_bloqueo_seguido_dura_el_doble(self):
+        malo = {"usuario_id": 2, "pin": "0000"}
+        with mock.patch("app.seguridad.time.monotonic") as reloj:
+            reloj.return_value = 1000.0
+            for _ in range(5):
+                self.api.post("/api/sesion", json=malo)
+            reloj.return_value = 1061.0
+            for _ in range(5):
+                self.assertEqual(self.api.post("/api/sesion", json=malo).status_code, 401)
+            reloj.return_value = 1061.0 + 61
+            self.assertEqual(self.api.post("/api/sesion", json=malo).status_code, 429)
+            reloj.return_value = 1061.0 + 121
+            bueno = {"usuario_id": 2, "pin": "2222"}
+            self.assertEqual(self.api.post("/api/sesion", json=bueno).status_code, 200)
 
 
 if __name__ == "__main__":
