@@ -77,22 +77,11 @@ flowchart LR
 
 El detalle de riesgos y límites está en [SEGURIDAD.md](SEGURIDAD.md).
 
-### Cómo comprobarlo
-
-Con datos de prueba y solo en una red propia. `IP` es la dirección de la principal.
-
-| Prueba | Qué se espera |
-| --- | --- |
-| `nmap -p 8765 IP` con la red apagada | El puerto no aparece abierto |
-| `curl -i http://IP:8765/api/usuarios` desde un equipo sin vincular, con la red activada | `403` |
-| `curl -i -H "Host: otro.example" http://127.0.0.1:8765/api/usuarios` en la principal | `400` |
-| Capturar con Wireshark (`tcp.port == 8765`) al entrar desde otra caja | El PIN se ve en claro: es el límite de no usar HTTPS |
-
 ## Laboratorio de pruebas
 
 El sistema se probó con virtualización, sin equipos físicos dedicados:
 
-- Anfitrión Debian con KVM/libvirt.
+- Anfitrión Linux con KVM/libvirt.
 - Máquinas virtuales con Windows 10 y Windows 11, comunicadas por la red virtual.
 - Instalación desde el instalador, roles de computadora principal y caja
   adicional, vinculación y ventas desde ambas.
@@ -173,13 +162,3 @@ Sin token, la venta queda como "Venta rápida" (no permite precio especial).
 - `app/seguridad.py`: PIN y sesiones.
 - `app/cargar_datos.py`: carga el catálogo y los usuarios de prueba.
 - `datos/catalogo_prueba.csv`: productos con precios inventados; se puede abrir en LibreOffice.
-
-## Reglas importantes
-
-- El dinero se guarda en centavos y las cantidades en milésimas (1.250 kg = 1250).
-- La existencia cambia solo al registrar un movimiento; los movimientos no se borran.
-- La base de datos (`*.db`) no se sube a Git.
-- La clave del bot de Telegram se guarda en la base de datos; se escribe en
-  la pantalla Ajustes y nunca se sube a Git.
-- El programa instalado no trae usuarios: al abrirlo pide crear la cuenta del
-  dueño. Los PIN de prueba solo existen en la base de desarrollo.
