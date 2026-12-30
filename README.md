@@ -109,6 +109,10 @@ Además conviene:
 - Idea, requisitos, decisiones, laboratorio virtual y pruebas de uso:
   [@00-Bi-One-00](https://github.com/00-Bi-One-00).
 
+## Licencia
+
+[MIT](LICENSE). La fuente Inter se distribuye con [su propia licencia](app/static/fuentes/LICENCIA-Inter.txt).
+
 # Para desarrollar
 
 ## Preparar en Debian (Python 3.13)
